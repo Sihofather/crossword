@@ -1,0 +1,558 @@
+<title>오늘의 안전순찰</title>
+<meta name="claude:search" content="공장 현장 그림 속 작업자들 중 안전 규정을 어긴 사람을 찾아 터치하는 모바일 게임. 안전모·턱끈·보안경·내화학 가운·머리망 미착용, 지게차 통행로 보행, 외부업체 단독 이동, 우수로 폐수 투기를 적발한다. 매 판 사람과 위반이 무작위로 바뀌고, 적발할 때마다 규정 카드가 나온다. 틀린그림찾기·숨은그림찾기 형식의 안전교육 게임.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dfe2e5,#14171a);--card:light-dark(#ffffff,#22272c);--ink:light-dark(#16191c,#eef0f2);--mute:light-dark(#5b636b,#a3abb3);--red:#d7263d;--ok:#1f8a4c;--line:light-dark(#c7ccd1,#343b42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--red);color:#fff;position:sticky;top:0;z-index:5;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header h1{font:400 20px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1}
+.pill{background:rgba(0,0,0,.22);border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+#timer.low{background:#fff;color:var(--red)}
+#stage{position:relative;line-height:0}
+#scene{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
+.p{cursor:pointer}
+.hint{padding:10px 16px;color:var(--mute);font-size:14px;text-align:center}
+.ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.ov[hidden]{display:none!important}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+.center{align-items:center}.center .sheet{border-radius:18px;margin:16px;max-width:440px}
+.sheet h2{font:400 26px/1.15 "Black Han Sans",sans-serif;margin:0 0 8px}
+.sheet p{margin:6px 0}
+.zoom{display:flex;gap:14px;align-items:center}
+.zoom .zi{width:150px;height:210px;flex:none;background:light-dark(#eef0f2,#2c3238);border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:10px}.zoom img{max-width:100%;max-height:100%;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{font:700 17px "Noto Sans KR",sans-serif;border:0;border-radius:12px;min-height:52px;padding:10px 14px;cursor:pointer;color:#fff;background:#3a4148}
+button:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+button.r{background:var(--red)}button.g{background:var(--ok)}button.w{grid-column:1/-1}
+.rule{border-left:5px solid var(--red);background:light-dark(#fdf0f1,#33222a);padding:10px 12px;border-radius:8px;margin-top:10px}
+.rule.ok{border-color:var(--ok);background:light-dark(#eef8f1,#1e3127)}
+.rule b{display:block;margin-bottom:2px}
+ul.list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+ul.list li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:light-dark(#f1f3f5,#2a3036);font-size:15px}
+ul.list li .t{flex:none;font-weight:900;width:2.6em;text-align:center;border-radius:6px;color:#fff;background:var(--red);font-size:13px;padding:2px 0}
+ul.list li .t.ok{background:var(--ok)}
+.big{font:400 52px/1 "Black Han Sans",sans-serif;color:var(--red)}
+.sub{color:var(--mute);font-size:14px}
+.score-row{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#warn{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;background:#ffbf00;color:#1b1b1b;font:900 15px/1.3 "Noto Sans KR",sans-serif;padding:7px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:pulse .6s ease-in-out infinite alternate}
+#flash{position:absolute;inset:0;z-index:2;background:rgba(215,38,61,.55);animation:fl .7s ease-out forwards}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.06)}}@keyframes fl{from{opacity:1}to{opacity:0}}
+.rule.acc{border-color:#7a0f1d;background:light-dark(#fbe3e6,#3a1a20)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{background:light-dark(#eef0f2,#2c3238);color:var(--ink);font-size:15px;min-height:46px;border:2px solid transparent;padding:6px 8px}
+.chip.on{background:light-dark(#fde3e6,#4a1c24);border-color:var(--red);color:light-dark(#9b1226,#ffd0d6)}
+.zoom .zi{position:relative}.ztag{position:absolute;left:50%;top:56%;transform:translateX(-50%);background:#fff;color:#c62828;border:1.5px solid #333;border-radius:5px;font:900 13px/1.2 "Noto Sans KR",sans-serif;padding:2px 6px;white-space:nowrap}
+#box{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
+#box .bx{font-weight:900;color:#1f6f3a}#boxItems{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+#boxItems span{background:light-dark(#eef0f2,#2c3238);border-radius:999px;padding:2px 9px;font-weight:700}#boxItems span.out{background:#fde3e6;color:#9b1226}
+#btnRefill{min-height:38px;font-size:14px;padding:6px 12px;background:#1f6f3a}
+#btnCatch:disabled{opacity:.45;cursor:default}
+@keyframes bob{50%{transform:translateY(-1.2px)}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+</style>
+
+<div id="app">
+  <header><h1>오늘의 안전순찰</h1><span class="pill" id="left">위반 -</span><span class="pill" id="score">0점</span><span class="pill" id="timer">60초</span></header>
+  <div id="stage"><div id="warn" hidden>어딘가에서 사고가 날 것 같아요!</div><div id="flash" hidden></div><svg id="scene" viewBox="0 0 360 540" aria-label="공장 현장"></svg></div>
+  <div id="box"><span class="bx">보호구함</span><span id="boxItems"></span><button id="btnRefill">채우러 가기 −5초</button></div>
+  <div class="hint">사람들이 움직여요. 위반자를 터치해서 적발하세요. 놓치면 사고가 나요!</div>
+</div>
+
+<div class="ov center" id="ovStart">
+  <div class="sheet">
+    <h2>오늘의 안전순찰</h2>
+    <p>당신은 오늘의 순찰자예요. 현장에 <b>규정을 어긴 사람</b>이 2~4명 숨어 있어요. 60초 안에 모두 적발하세요. 위반이 <b>두 개</b>인 사람도 있어요. <b>늦게 잡거나 그냥 통과시키면 사고가 나요.</b></p>
+    <p class="sub">우리 직원: 네이비 작업복 · 노란 안전모 · 검은 안전화<br>실험실: 안전모 없이 흰 안전화 (머리망은 필요 없음)</p>
+    <ul class="list" id="ruleList"></ul>
+    <p class="sub" style="margin-top:10px"><b>주의:</b> 처음엔 괜찮던 사람이 일하다 보호구를 벗거나, 같이 다니던 외부업체 직원이 혼자 떨어지기도 해요. 조치할 보호구는 보호구함에서 꺼내 쓰고, 다 떨어지면 채우러 가야 해요(5초). 무사고로 다 잡으면 다음 단계로 올라가요.</p>
+    <p class="sub" style="margin-top:10px">맞힌 위반 하나 +10 · 틀리게 고른 위반 -3 · 맞는 조치 +5 · 틀린 조치 -3 · 정상인 사람 적발 -5 · 사고 -10 · 사고 없이 다 잡으면 남은 시간만큼 보너스. 매 판 사람과 위반이 바뀌어요.</p>
+    <div class="btns"><button class="r w" id="btnStart">순찰 시작</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovZoom" hidden>
+  <div class="sheet">
+    <div class="zoom"><div class="zi"><img id="zoomImg" alt="확대한 작업자"><span id="zTag" class="ztag" hidden>외부업체</span></div><div><h2 id="zTitle">자세히 보기</h2><p class="sub" id="zSub"></p></div></div>
+    <p class="sub" style="margin:12px 0 6px">위반이면 해당하는 것을 <b>모두</b> 고르세요.</p><div class="chips" id="zOpts"></div><div class="btns"><button class="r w" id="btnCatch" disabled>위반 적발</button><button class="g" id="btnPass">정상, 통과</button><button id="btnBack">다시 보기</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovFix" hidden>
+  <div class="sheet">
+    <h2>조치하기</h2>
+    <p class="sub" id="fixSub">이 사람에게 필요한 조치를 <b>모두</b> 고르세요.</p>
+    <div class="chips" id="fixOpts"></div>
+    <div class="btns"><button class="r w" id="btnFix" disabled>조치 완료</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovFb" hidden>
+  <div class="sheet">
+    <h2 id="fbTitle"></h2>
+    <div id="fbBody"></div>
+    <div class="btns"><button class="w r" id="btnFb">계속 순찰</button></div>
+  </div>
+</div>
+
+<div class="ov center" id="ovEnd" hidden>
+  <div class="sheet">
+    <h2 id="endTitle">순찰 종료</h2>
+    <div class="score-row"><span class="big" id="endScore">0</span><span class="sub" id="endSub"></span></div>
+    <ul class="list" id="endList"></ul>
+    <div class="btns"><button class="g" id="btnView">현장 다시 보기</button><button class="r" id="btnAgain">새 현장 순찰</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const R = (n) => Math.floor(Math.random() * n);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[R(a.length)];
+const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = R(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const NS = 'http://www.w3.org/2000/svg';
+
+// 위반: 이름 · 규정 · 놓쳤을 때 사고
+const RULES = {
+  strap: { name: '안전모 턱끈 미체결', rule: '턱끈을 풀어 두거나 안전모 안에 넣어 두면, 넘어지거나 부딪힐 때 안전모가 벗겨져요. 턱끈은 턱 밑에 단단히 매요.',
+    acc: '반응기 계단을 오르다 발을 헛디뎌 굴렀어요. 턱끈을 안 매서 안전모가 먼저 벗겨졌고, 머리를 계단 모서리에 부딪혔어요.' },
+  helmet: { name: '안전모 미착용', rule: '공장 안에서는 항상 안전모를 써요. 떨어지는 물건이나 부딪힘에서 머리를 지켜줘요.',
+    acc: '반응기 아래를 지나다 위쪽 플랫폼에서 작업자가 떨어뜨린 스패너에 머리를 맞았어요.' },
+  goggle: { name: '보안경 미착용', rule: '공장 안에서는 보안경을 써요. 튀는 액체나 가루에서 눈을 지켜줘요.',
+    acc: '반응기 샘플링 밸브를 여는 순간 압력이 남아 있던 약품이 튀어 눈에 들어갔어요.' },
+  gown: { name: '내화학 가운 미착용', rule: '화학물질을 옮기거나 다룰 때는 내화학 가운을 입어요. 튄 화학물질이 몸에 닿는 걸 막아줘요.',
+    acc: '반응기 투입구에 말통을 붓다가 산이 튀었고, 작업복을 뚫고 팔과 배에 화상을 입었어요.' },
+  hairnet: { name: '머리망 미착용', rule: '여성 작업자는 공장에서 머리망을 써요. 긴 머리카락이 설비에 말려 들어가는 사고를 막아요.',
+    acc: '반응기 하부 교반기 구동부를 들여다보다 풀린 머리카락이 돌아가는 축에 말려 들어갔어요.' },
+  lane: { name: '지게차 통행로 보행', rule: '지게차 통행로로 걸어 다니지 않아요. 지게차 운전자는 사람을 못 볼 수 있어요. 보행자 통로로 다녀요.',
+    acc: '짐을 싣고 달려오던 지게차에 부딪혔어요. 운전자는 짐에 가려 사람을 못 봤어요.' },
+  ext: { name: '외부업체 단독 이동', rule: '외부업체 직원은 우리 직원(네이비 작업복)과 함께 다녀야 해요. 혼자 공장을 돌아다니면 안 돼요.',
+    acc: '혼자 다니던 외부업체 직원이 현장을 모르고 반응기 밸브를 잘못 열어, 유해가스가 새어 나왔어요.' },
+  drain: { name: '우수로에 폐수 투기', rule: '우수로는 빗물만 흐르는 길이에요. 폐수를 버리면 그대로 하천으로 흘러가요. 폐수는 정해진 처리 시설로 보내요.',
+    acc: '버린 폐수가 우수로를 타고 하천으로 흘러가 물고기가 떼죽음했어요. 환경 사고로 신고됐어요.' }
+};
+const VIOLS = Object.keys(RULES);
+$('ruleList').innerHTML = VIOLS.map((k) => `<li><span class="t">적발</span><span>${RULES[k].name}</span></li>`).join('');
+
+const SP = {"m_ok":[34.3,71.7,.5],"ext_beige":[33.3,72.2,.5],"ext_gray":[33.6,72.2,.5],"f_gown_jug":[34.6,72,.5],"f_nonet":[33.3,72,.5],"f_ok":[33.6,72,.5],"m_pour":[37.8,71.3,.351],"m_nogown_jug":[34.7,72.2,.5],"m_gown_jug":[36.3,72.3,.5],"m_nogoggle":[34,72,.5],"m_nohelmet":[33.2,68.5,.5],"m_strap":[36.8,72,.5],"lab_m_ok":[30.9,70.0,0.501],"lab_m_nogoggle":[30.9,70.0,0.501],"lab_f_nonet":[34.3,68.5,0.499],"lab_f_gown_bottle":[30.8,68.5,0.500],"lab_m_nogown_bottle":[30.8,69.9,0.500],"lab_m_gown_bottle":[30.8,70.0,0.500],"lab_ext":[30.7,69.9,0.500],"lab_f_ok":[30.8,68.5,0.500]};
+const isExt = (sp) => sp.includes('ext');
+const isF = (sp) => sp.startsWith('f_') || sp.startsWith('lab_f_');
+const LABJUG = new Set(['lab_f_gown_bottle', 'lab_m_nogown_bottle', 'lab_m_gown_bottle']);
+const K = 1.12;
+const src = (k) => `img/${k}.webp`;
+const JUG = new Set(['f_gown_jug', 'm_nogown_jug', 'm_gown_jug', 'lab_f_gown_bottle', 'lab_m_nogown_bottle', 'lab_m_gown_bottle']);
+const SPRITE = { strap: 'm_strap', helmet: 'm_nohelmet', goggle: 'm_nogoggle', gown: 'm_nogown_jug', hairnet: 'f_nonet', drain: 'm_pour' };
+const NORMAL = ['m_ok', 'm_ok', 'f_ok', 'f_ok', 'm_gown_jug', 'f_gown_jug'];
+
+// 걸어 다니는 구역 (통행로·우수로 제외)
+// ---------- 장소 ----------
+const LANE_Y = 348, FL_W = 92, FL_Y = 292;
+const SCENES = [
+  { id: 'plant', name: '생산동', bg: 'bg', flip: true, lane: true, drain: [298, 532],
+    viols: ['strap', 'helmet', 'goggle', 'gown', 'hairnet', 'lane', 'ext', 'drain'],
+    zones: [{ x1: 25, x2: 335, y1: 248, y2: 290 }, { x1: 25, x2: 335, y1: 410, y2: 532 }],
+    block: (x, y) => x > 262 && y > 470,
+    spots: { r1: { x: 143, y: 224, lx: 143, ly: 142, z: 0, label: '1번 반응기', doing: '반응기 작업 중' }, valve: { x: 194, y: 226, lx: 194, ly: 100, z: 0, label: '샘플링 밸브', doing: '샘플 채취 중' },
+      r2: { x: 245, y: 224, lx: 245, ly: 142, z: 0, label: '2번 반응기', doing: '반응기 작업 중' }, stairs: { x: 314, y: 222, lx: 312, ly: 150, z: 0, label: '반응기 계단', doing: '계단 오르는 중' } },
+    dest: { strap: ['stairs'], helmet: ['r1', 'r2'], goggle: ['valve'], gown: ['r1', 'r2'], hairnet: ['r1', 'r2'], ext: ['valve', 'r1', 'r2'] },
+    acc: {}, stock: ['hat', 'goggle', 'gown', 'net'] },
+  { id: 'warehouse', name: '창고', bg: 'bg_warehouse', flip: false, lane: true, drain: null,
+    viols: ['strap', 'helmet', 'goggle', 'lane', 'ext'],
+    zones: [{ x1: 25, x2: 335, y1: 232, y2: 290 }, { x1: 25, x2: 335, y1: 410, y2: 532 }],
+    block: (x, y) => x > 222 && y > 388,
+    spots: { rack: { x: 92, y: 212, lx: 85, ly: 112, z: 0, label: '적재 랙', doing: '자재 꺼내는 중' }, ladder: { x: 192, y: 208, lx: 190, ly: 62, z: 0, label: '이동식 사다리', doing: '사다리 오르는 중' },
+      dock: { x: 293, y: 198, lx: 293, ly: 100, z: 0, label: '상하차 도크', doing: '상하차 확인 중' }, pallet: { x: 228, y: 486, lx: 300, ly: 396, z: 1, label: '팔레트 해체', doing: '밴딩 끈 자르는 중' } },
+    dest: { strap: ['ladder'], helmet: ['rack'], goggle: ['pallet'], ext: ['dock'] }, stock: ['hat', 'goggle'],
+    acc: { strap: '이동식 사다리에서 내려오다 미끄러졌어요. 턱끈을 안 매서 안전모가 먼저 벗겨졌고, 머리를 바닥에 부딪혔어요.',
+      helmet: '적재 랙 아래에서 자재를 꺼내다 위 단에서 떨어진 박스에 머리를 맞았어요.',
+      goggle: '팔레트 밴딩 끈을 자르는 순간 팽팽하던 끈이 튀어 눈을 다쳤어요.',
+      ext: '혼자 상하차 도크 가장자리에 서 있다가 후진하던 트럭과 도크 사이에 끼였어요.' } },
+  { id: 'lab', name: '실험실', bg: 'bg_lab', flip: false, lane: false, drain: null,
+    viols: ['goggle', 'gown', 'ext'],
+    zones: [{ x1: 25, x2: 335, y1: 196, y2: 224 }, { x1: 25, x2: 335, y1: 352, y2: 532 }],
+    block: (x, y) => x > 262 && y > 330,
+    spots: { hood: { x: 78, y: 202, lx: 75, ly: 72, z: 0, label: '흄후드', doing: '시약 희석 중' }, cab: { x: 196, y: 200, lx: 196, ly: 62, z: 0, label: '시약장', doing: '시약 꺼내는 중' },
+      furnace: { x: 292, y: 204, lx: 312, ly: 52, z: 0, label: '고온 전기로', doing: '도가니 꺼내는 중' } },
+    dest: { goggle: ['hood', 'furnace'], gown: ['cab', 'hood'], ext: ['cab', 'hood', 'furnace'] }, stock: ['goggle', 'gown'],
+    sprites: { normal: ['lab_m_ok', 'lab_m_ok', 'lab_f_ok', 'lab_f_nonet', 'lab_m_gown_bottle', 'lab_f_gown_bottle'], viol: { goggle: 'lab_m_nogoggle', gown: 'lab_m_nogown_bottle' }, ext: ['lab_ext'], lead: ['lab_m_ok', 'lab_f_ok'] },
+    rules: { goggle: '실험실에서는 항상 보안경을 써요. 튀는 시약에서 눈을 지켜줘요.', gown: '산·알칼리 시약을 다룰 때는 내화학 가운을 입어요. 튄 시약이 몸에 닿는 걸 막아줘요.' },
+    acc: { goggle: '시약을 다루다 튄 방울이 눈에 들어갔어요.',
+      gown: '시약장에서 산 시약병을 꺼내다 떨어뜨려 산이 몸에 튀었어요.',
+            ext: '혼자 들어온 외부업체 직원이 시약을 잘못 건드려 유독가스가 발생했어요.' } }
+];
+let SC = SCENES[0], ZONES, SPOTS, DEST, sceneIdx = -1;
+// 단계: 무사고로 다 잡으면 올라가고, 사고 2건 이상이면 내려감
+let LV = 1;
+const SPD = () => 1 + 0.12 * (LV - 1), WORK = () => Math.max(2.5, 4 - 0.35 * (LV - 1)), FKS = () => 48 + 6 * (LV - 1);
+function setScene() { sceneIdx = sceneIdx < 0 ? R(SCENES.length) : (sceneIdx + 1 + R(SCENES.length - 1)) % SCENES.length; SC = SCENES[sceneIdx]; ZONES = SC.zones; SPOTS = SC.spots; DEST = SC.dest; document.querySelector('header h1').textContent = `${SC.name} 순찰 · ${LV}단계`; }
+const ACC = (v) => SC.acc[v] || RULES[v].acc;
+const BASE_SPRITES = { normal: NORMAL, viol: SPRITE, ext: ['ext_gray', 'ext_beige'], lead: ['m_ok', 'f_ok'] };
+const SPR = () => SC.sprites || BASE_SPRITES;
+const NAME = (v) => (SC.names && SC.names[v]) || RULES[v].name;
+const RULE = (v) => (SC.rules && SC.rules[v]) || RULES[v].rule;
+const DOING = (k) => SPOTS[k].doing;
+function spot(z) { for (let i = 0; i < 40; i++) { const x = rnd(z.x1, z.x2), y = rnd(z.y1, z.y2); if (!SC.block(x, y)) return [x, y]; } return [60, z.y1]; }
+
+let G = null;
+function freeSpot(z, people) {
+  let best = null, bd = -1;
+  for (let i = 0; i < 30; i++) { const [x, y] = spot(z); const d = Math.min(999, ...people.map((p) => Math.hypot(p.x - x, (p.y - y) * 1.6))); if (d > bd) { bd = d; best = [x, y]; } if (d > 60) break; }
+  return best;
+}
+function newGame() {
+  setScene();
+  const viols = shuffle(SC.viols).slice(0, Math.min(5, 2 + Math.floor((LV - 1) / 2) + R(2)));
+  const people = [];
+  const add = (o) => { const p = { state: null, viol: null, viols: o.viol ? [o.viol] : [], passed: false, walk: true, wait: rnd(0, 2), speed: rnd(11, 17) * SPD(), ph: Math.random() * 6, ...o }; p.tx = p.x; p.ty = p.y; people.push(p); return p; };
+  const zoneFor = () => pick([ZONES[0], ZONES[1], ZONES[1]]);
+  viols.forEach((v) => {
+    if (v === 'lane') { const ex = Math.random() < 0.6 ? pick(['helmet', 'goggle', 'strap', 'hairnet', 'gown', 'ext']) : null;
+      add({ sp: !ex ? pick(SPR().normal) : ex === 'ext' ? pick(SPR().ext) : SPR().viol[ex], viol: v, viols: ex ? ['lane', ex] : ['lane'], x: rnd(30, 200), y: LANE_Y, lane: true, speed: rnd(9, 13) * SPD() }); }
+    else if (v === 'drain') add({ sp: 'm_pour', viol: v, x: SC.drain[0], y: SC.drain[1], walk: false });
+    else { const dk = pick(DEST[v]); const z = ZONES[SPOTS[dk].z]; const [x, y] = freeSpot(z, people); add({ sp: v === 'ext' ? pick(SPR().ext) : SPR().viol[v], viol: v, x, y, zone: z, dest0: dk }); }
+  });
+  if (Math.random() < 0.75) { // 함정: 우리 직원과 같이 다니는 외부업체 (정상)
+    const z = zoneFor(); const [x, y] = freeSpot(z, people);
+    const lead = add({ sp: pick(SPR().lead), x, y, zone: z });
+    add({ sp: pick(SPR().ext), x: x + 28, y: y + 3, escorted: true, follow: lead, walk: false });
+  }
+  const total = Math.min(10, 5 + R(2) + (LV - 1));
+  while (people.length < total) { const z = zoneFor(); const [x, y] = freeSpot(z, people); add({ sp: pick(SPR().normal), x, y, zone: z, walk: Math.random() < 0.75 }); }
+  people.forEach((p, i) => { p.id = i; });
+  // 사고 시각(경과 초): 통행로는 지게차가 결정
+  let t = rnd(6, 10) - (LV - 1) * 0.8;
+  shuffle(people.filter((p) => p.viol && p.viol !== 'lane')).forEach((p) => { if (p.viol === 'drain') p.accAt = t + 8; else { p.goAt = t; p.dest = p.dest0; } t += Math.max(4, rnd(7, 10) - (LV - 1) * 0.8); });
+  const fk = { x: 372, go: people.some((p) => p.lane) ? rnd(14, 30) : rnd(3, 8), speed: FKS() };
+  const events = [];
+  if (people.some((p) => p.escorted) && Math.random() < 0.65) events.push({ type: 'leave', at: rnd(10, 26) });
+  if (LV >= 2 || Math.random() < 0.4) events.push({ type: 'sudden', at: rnd(12, 28) });
+  if (LV >= 4) events.push({ type: 'sudden', at: rnd(30, 42) });
+  const stock = {}; (SC.stock || []).forEach((k) => { stock[k] = LV <= 2 ? 2 : 1; });
+  G = { people, fk, score: 0, time: 60, el: 0, wrong: 0, found: 0, acc: 0, over: false, paused: true, total: viols.length, events, stock, sudden: 0, left: 0 };
+  build(); hud(); renderBox();
+}
+
+// ---------- 그리기 ----------
+let layer, fkEl;
+function build() {
+  order = '';
+  $('scene').innerHTML = `<image href="img/${SC.bg}.webp" x="0" y="0" width="360" height="540" ${SC.flip ? 'transform="translate(360 0) scale(-1 1)"' : ''}/>
+    ${SC.lane ? `<text x="150" y="331" font-size="14" text-anchor="middle" fill="#f5c518" font-family="Black Han Sans" letter-spacing="2">지게차 통행로</text>
+    <image id="fk" href="img/forklift.webp" x="0" y="${FL_Y}" width="${FL_W}" height="64"/>` : ''}
+    ${SC.drain ? `<g transform="translate(340 470)"><rect x="-19" y="-10" width="38" height="16" rx="3" fill="#2f6fb2"/><text y="2" font-size="10" text-anchor="middle" fill="#fff" font-family="Noto Sans KR" font-weight="700">우수로</text></g>` : ''}
+    ${Object.values(SPOTS).map((S) => `<g transform="translate(${S.lx} ${S.ly})" opacity=".92"><rect x="${-S.label.length * 5 - 8}" y="-9" width="${S.label.length * 10 + 16}" height="14" rx="7" fill="rgba(20,24,28,.72)"/><text y="2" font-size="9" text-anchor="middle" fill="#ffd84d" font-family="Noto Sans KR" font-weight="700">${S.label}</text></g>`).join('')}
+    <g id="layer"></g>`;
+  layer = $('layer'); fkEl = $('fk');
+  G.people.forEach((p) => {
+    const [w0, h0, ax] = SP[p.sp]; p.w = w0 * K; p.h = h0 * K;
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'p'); g.dataset.id = p.id;
+    g.innerHTML = `<ellipse cx="0" cy="-1" rx="${p.w * 0.42}" ry="3.5" fill="rgba(0,0,0,.18)"/><g class="body"><image href="${src(p.sp)}" x="${-p.w * ax}" y="${-p.h}" width="${p.w}" height="${p.h}"/>${isExt(p.sp) ? `<g transform="translate(0 ${(-p.h * 0.39).toFixed(1)})"><rect x="-16" y="-6" width="32" height="11.5" rx="3" fill="#fff" stroke="#333" stroke-width=".8"/><text y="2.8" font-size="7.6" font-weight="900" text-anchor="middle" fill="#c62828" font-family="Noto Sans KR">외부업체</text></g>` : ''}</g><g class="mk"></g><g class="bb"></g><rect x="${-p.w / 2 - 5}" y="${-p.h - 5}" width="${p.w + 10}" height="${p.h + 10}" fill="transparent"/>`;
+    p.el = g; p.body = g.querySelector('.body'); p.mk = g.querySelector('.mk'); p.bb = g.querySelector('.bb');
+    layer.appendChild(g); mark(p);
+  });
+  place();
+}
+function bubble(p, t) {
+  if (!p.bb) return;
+  if (!t) { p.bb.innerHTML = ''; return; }
+  const w = t.length * 9 + 14;
+  p.bb.innerHTML = `<rect x="${-w / 2}" y="${-p.h - 24}" width="${w}" height="17" rx="8.5" fill="#fff" stroke="#1b1b1b" stroke-width="1"/><text x="0" y="${-p.h - 12}" font-size="10" font-weight="700" text-anchor="middle" fill="#1b1b1b" font-family="Noto Sans KR">${t}</text>`;
+}
+function mark(p) {
+  const h = p.h, cy = -h / 2;
+  p.mk.innerHTML = p.fixedOk ? `<g transform="translate(17 ${-h + 2})"><path d="M0 -10 L9 -6 V1 Q9 8 0 12 Q-9 8 -9 1 V-6 Z" fill="#1f8a4c" stroke="#fff" stroke-width="1.5"/><path d="M-4 1 l3 3 6 -7" stroke="#fff" stroke-width="2.2" fill="none"/></g>`
+    : p.state === 'hit' ? `<ellipse cx="0" cy="${cy}" rx="27" ry="${h / 2 + 6}" fill="none" stroke="#d7263d" stroke-width="4"/>`
+    : p.state === 'acc' ? `<rect x="-24" y="-30" width="48" height="18" rx="4" fill="#7a0f1d"/><text x="0" y="-17" font-size="12" font-weight="900" fill="#fff" text-anchor="middle" font-family="Noto Sans KR">사고</text>`
+    : p.state === 'pass' ? `<circle cx="16" cy="${-h + 4}" r="8" fill="#1f8a4c"/><path d="M12 ${-h + 4} l3 3.5 6 -7" stroke="#fff" stroke-width="2.4" fill="none"/>`
+    : p.state === 'wrong' ? `<circle cx="16" cy="${-h + 4}" r="8" fill="#5b636b"/><path d="M12.5 ${-h + .5} l7 7 m0 -7 l-7 7" stroke="#fff" stroke-width="2.2"/>`
+    : G.over && p.viol ? `<ellipse cx="0" cy="${cy}" rx="27" ry="${h / 2 + 6}" fill="none" stroke="#ffbf00" stroke-width="3.5" stroke-dasharray="7 5"/>` : '';
+  p.body.setAttribute('transform', p.state === 'acc' ? 'rotate(-78)' : '');
+}
+let order = '';
+function place() {
+  const sorted = G.people.slice().sort((a, b) => a.y - b.y);
+  const key = sorted.map((p) => p.id).join(',');
+  sorted.forEach((p) => {
+    const bob = p.moving ? -Math.abs(Math.sin(p.ph * 2)) * 2.2 : 0;
+    p.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + bob).toFixed(1)})`);
+  });
+  // 겹침 순서가 바뀔 때만 다시 쌓기 (매번 쌓으면 누르는 중에 터치가 취소됨)
+  if (key !== order) { order = key; sorted.forEach((p) => layer.appendChild(p.el)); }
+  if (fkEl) fkEl.setAttribute('x', G.fk.x.toFixed(1));
+}
+function hud() {
+  $('score').textContent = `${G.score}점`;
+  $('timer').textContent = `${Math.ceil(G.time)}초`;
+  $('timer').classList.toggle('low', G.time <= 10);
+  $('left').textContent = `남은 위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}`;
+}
+
+// ---------- 움직임 ----------
+function move(p, dt) {
+  p.moving = false;
+  if (p.state === 'acc' || p.state === 'hit' && !p.lane && !p.fixedOk) return;
+  if (p.follow) { const L = p.follow; p.tx = Math.min(345, L.x + 28); p.ty = L.y + 3; }
+  else if (p.lane && p.state !== 'hit') { if (Math.abs(p.x - p.tx) < 1) p.tx = p.x < 120 ? rnd(150, 240) : rnd(20, 90); p.ty = LANE_Y; }
+  else if (p.lane && p.state === 'hit') { p.ty = 280; }
+  else if (p.dest && p.state === null && G.el >= p.goAt) {
+    const S = SPOTS[p.dest]; p.tx = S.x; p.ty = S.y; p.speed = 20 * SPD();
+    if (!p.going) { p.going = true; G.people.forEach((q) => { if (q.visit === p.dest) { bubble(q, ''); q.visit = null; q.arrive = false; [q.tx, q.ty] = spot(q.zone); q.wait = rnd(1, 2); } }); }
+    if (!p.workUntil && Math.hypot(p.x - S.x, p.y - S.y) < 1) { p.workUntil = G.el + WORK(); bubble(p, DOING(p.dest)); }
+  }
+  else if (p.walk) {
+    if (Math.hypot(p.x - p.tx, p.y - p.ty) < 1) { p.wait -= dt; if (p.wait <= 0) {
+      if (p.visit) { bubble(p, ''); p.visit = null; }
+      const free = Object.keys(SPOTS).filter((k) => !G.people.some((q) => q !== p && (q.visit === k || q.dest === k && G.el >= q.goAt)));
+      const mine = free.filter((k) => ZONES[SPOTS[k].z] === p.zone);
+      if (!p.viol && mine.length && Math.random() < 0.45) { const k = pick(mine); p.visit = k; p.tx = SPOTS[k].x + rnd(-4, 4); p.ty = SPOTS[k].y; p.wait = rnd(3, 5); p.arrive = true; }
+      else { if (p.dest && G.el >= p.goAt - 3) { p.wait = 1; } else { [p.tx, p.ty] = freeSpot(p.zone, G.people.filter((q) => q !== p && q !== p.follow && q.follow !== p).map((q) => ({ x: q.tx, y: q.ty }))); p.wait = rnd(1, 3.5); } }
+    } else if (p.arrive && p.visit) { p.arrive = false; bubble(p, DOING(p.visit)); } }
+  }
+  const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+  if (d > 1) { const st = Math.min(d, p.speed * dt * (p.lane && p.state === 'hit' ? 2.5 : 1)); p.x += dx / d * st; p.y += dy / d * st; p.moving = true; p.ph += dt * 7; }
+}
+// 사람끼리 겹치지 않게 살짝 밀어내기 (같이 다니는 짝, 작업 중인 사람은 고정)
+function separate(dt) {
+  const ps = G.people.filter((p) => p.state !== 'acc');
+  const fixed = (p) => p.workUntil || (p.visit && !p.arrive) || !p.walk && !p.follow && !p.lane;
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+    const a = ps[i], b = ps[j];
+    if (a.follow === b || b.follow === a) continue;
+    const dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy) || 0.01, MIN = 34;
+    if (d >= MIN) continue;
+    const push = Math.min((MIN - d) * 0.5, 40 * dt), ux = dx / d, uy = dy / d / 1.6;
+    const fa = fixed(a), fb = fixed(b);
+    if (fa && fb) continue;
+    const ka = fa ? 0 : fb ? 1 : 0.5, kb = 1 - ka;
+    a.x -= ux * push * ka * 2; b.x += ux * push * kb * 2;
+    if (!a.lane) a.y -= uy * push * ka * 2; if (!b.lane) b.y += uy * push * kb * 2;
+  }
+}
+function forklift(dt) {
+  const f = G.fk;
+  if (!SC.lane) return;
+  if (f.go > 0) { f.go -= dt; return; }
+  f.x -= f.speed * dt;
+  const lp = G.people.find((p) => p.lane && !p.state);
+  if (lp && f.x < lp.x + 12 && f.x + FL_W > lp.x - 12) { f.speed = 0; accident(lp); return; }
+  if (f.x < -FL_W - 10) { f.x = 372; f.go = rnd(6, 12); f.speed = FKS(); }
+}
+function warnCheck() {
+  const soon = G.people.some((p) => p.state === null && (p.workUntil || p.accAt && p.accAt - G.el < 4));
+  const fkSoon = G.fk.go <= 0 && G.fk.speed > 0 && G.people.some((p) => p.lane && (p.state === null || p.state === 'pass'));
+  $('warn').textContent = fkSoon ? '지게차가 통행로로 달려와요!' : '위험한 곳에서 작업이 시작됐어요!';
+  $('warn').hidden = !(soon || fkSoon);
+}
+function accident(p) {
+  bubble(p, ''); p.state = 'acc'; G.acc++; G.score -= 10; mark(p); hud();
+  const f = $('flash'); f.hidden = true; void f.offsetWidth; f.hidden = false;
+  $('warn').hidden = true;
+  G.paused = true;
+  setTimeout(() => {
+    feedback('사고 발생! -10', `<div class="rule acc"><b>${p.passed ? '아까 "정상"으로 통과시킨 사람이에요.' : p.dest ? `${SPOTS[p.dest].label}에서 사고가 났어요.` : '순찰이 늦었어요.'}</b>${ACC(p.viol)}</div>${p.viols.map(ruleBox).join('')}`);
+  }, 700);
+}
+
+// ---------- 조작 ----------
+let sel = null;
+$('scene').addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.p'); if (!g || G.over || G.paused) return;
+  const p = G.people[+g.dataset.id];
+  if (p.state === 'hit' && !p.fixedOk) { G.paused = true; openFix(p); return; }
+  if (p.state) return;
+  sel = p; G.paused = true;
+  $('zoomImg').src = src(p.sp); $('zTag').hidden = !isExt(p.sp);
+  $('zTitle').textContent = isExt(p.sp) ? '외부업체 직원이에요' : '우리 직원이에요';
+  const where = p.lane ? '지게차 통행로 위를 걷고 있어요.' : p.sp === 'm_pour' ? '우수로 옆에서 통에 든 물을 붓고 있어요.' : isExt(p.sp) ? (p.escorted ? '우리 직원과 함께 다니고 있어요.' : '주변에 같이 다니는 직원이 없어요.') : '';
+  $('zSub').textContent = [JUG.has(p.sp) ? (SC.id === 'lab' ? '시약병을 들고 있어요.' : '화학물질 말통을 들고 있어요.') : '', where].filter(Boolean).join(' ') || '보호구를 잘 살펴보세요.';
+  $('zOpts').innerHTML = VIOLS.map((v) => `<button class="chip" data-v="${v}">${NAME(v)}</button>`).join('');
+  $('btnCatch').disabled = true; $('btnCatch').textContent = '위반 적발';
+  $('ovZoom').hidden = false;
+});
+$('zOpts').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  b.classList.toggle('on');
+  const n = $('zOpts').querySelectorAll('.chip.on').length;
+  $('btnCatch').disabled = !n; $('btnCatch').textContent = n ? `위반 ${n}개 적발` : '위반 적발';
+});
+$('btnBack').onclick = () => { $('ovZoom').hidden = true; sel = null; G.paused = false; };
+function normalWhy(p) {
+  if (p.escorted) return '외부업체 직원이지만 우리 직원과 함께 다니고 있어요. 동행하면 정상이에요.';
+  const bits = SC.id === 'lab' ? ['보안경', '흰 안전화'] : ['안전모', '턱끈', '보안경'];
+  if (isF(p.sp) && SC.id !== 'lab') bits.push('머리망');
+  if (JUG.has(p.sp)) bits.push('내화학 가운');
+  return `${bits.join('·')} 모두 잘 갖췄고, 다니는 곳도 문제없어요.`;
+}
+let afterFb = null;
+function feedback(title, html, next, label) { G.paused = true; afterFb = next || null; $('fbTitle').textContent = title; $('fbBody').innerHTML = html; $('btnFb').textContent = label || '계속 순찰'; $('ovFb').hidden = false; }
+const ruleBox = (v) => `<div class="rule"><b>${NAME(v)}</b>${RULE(v)}</div>`;
+$('btnCatch').onclick = () => {
+  const p = sel; $('ovZoom').hidden = true;
+  const picked = [...$('zOpts').querySelectorAll('.chip.on')].map((b) => b.dataset.v);
+  if (!p.viol) { p.state = 'wrong'; G.score -= 5; G.wrong++; mark(p); hud(); feedback('정상인 사람이에요 -5', `<div class="rule ok"><b>규정을 지키고 있어요</b>${normalWhy(p)}</div>`); return; }
+  const right = picked.filter((v) => p.viols.includes(v)), bad = picked.filter((v) => !p.viols.includes(v)), miss = p.viols.filter((v) => !picked.includes(v));
+  const pts = right.length * 10 - bad.length * 3;
+  bubble(p, ''); p.state = 'hit'; G.score += pts; G.found++; G.reasonMiss = (G.reasonMiss || 0) + bad.length + miss.length; p.picked = picked; mark(p); hud();
+  const title = !bad.length && !miss.length ? `정확한 적발! +${pts}` : right.length ? `적발했지만 이유가 조금 달라요 ${pts >= 0 ? '+' : ''}${pts}` : `위반자는 맞지만 이유가 틀렸어요 ${pts}`;
+  const lines = [...right.map((v) => `<li><span class="t ok">맞음</span><span>${NAME(v)}</span></li>`),
+    ...bad.map((v) => `<li><span class="t" style="background:#5b636b">아님</span><span>${NAME(v)}</span></li>`),
+    ...miss.map((v) => `<li><span class="t">놓침</span><span>${NAME(v)}</span></li>`)].join('');
+  feedback(title, `<ul class="list">${lines}</ul>${p.viols.map(ruleBox).join('')}<p class="sub">${p.dest ? `이 사람은 ${SPOTS[p.dest].label}(으)로 가려던 참이었어요. ` : ''}잡지 않았다면: ${ACC(p.viol)}</p>`, () => openFix(p), '조치하기');
+};
+$('btnPass').onclick = () => {
+  const p = sel; $('ovZoom').hidden = true;
+  p.state = 'pass'; if (p.viol) { p.passed = true; p.state = null; p.passMark = true; }
+  if (p.passMark) { p.mk.innerHTML = `<circle cx="16" cy="${-p.h + 4}" r="8" fill="#1f8a4c"/><path d="M12 ${-p.h + 4} l3 3.5 6 -7" stroke="#fff" stroke-width="2.4" fill="none"/>`; }
+  else mark(p);
+  G.paused = false;
+};
+$('btnFb').onclick = () => { $('ovFb').hidden = true; if (afterFb) { const f = afterFb; afterFb = null; f(); return; } G.paused = false; if (!G.fk.speed) G.fk.speed = FKS(); checkEnd(); };
+// ---------- 조치 ----------
+const FIX = {
+  hat: { t: '안전모 씌워 주기', for: ['helmet'] }, strap: { t: '턱끈 바르게 매 주기', for: ['strap'] }, goggle: { t: '보안경 씌워 주기', for: ['goggle'] },
+  gown: { t: '내화학 가운 입혀 주기', for: ['gown'] }, net: { t: '머리망 씌워 주기', for: ['hairnet'] }, guide: { t: '보행자 통로로 안내하기', for: ['lane'] },
+  escort: { t: '우리 직원 동행 붙이기', for: ['ext'] }, stop: { t: '붓기 멈추고 폐수 처리장으로 보내기', for: ['drain'] },
+  mask: { t: '방진마스크 씌워 주기', for: [] }, ear: { t: '귀마개 씌워 주기', for: [] }, warn: { t: '주의만 주고 그대로 보내기', for: [] },
+  belt: { t: '안전대 채워 주기', for: [] }, glove: { t: '절연장갑 끼워 주기', for: [] }, mop: { t: '흘린 폐수를 걸레로 닦기', for: [] }
+};
+const FT = (k) => (SC.fixes && SC.fixes[k]) || FIX[k].t;
+const STOCK = { hat: '안전모', goggle: '보안경', gown: '가운', net: '머리망' };
+function renderBox() {
+  $('boxItems').innerHTML = Object.keys(G.stock).map((k) => `<span class="${G.stock[k] ? '' : 'out'}">${STOCK[k]} ${G.stock[k]}</span>`).join('');
+}
+$('btnRefill').onclick = () => {
+  if (!G || G.over || G.paused) return;
+  Object.keys(G.stock).forEach((k) => { G.stock[k] = 2; });
+  G.time -= 5; G.el += 5; renderBox(); hud();   // 자리를 비운 5초 동안 현장은 계속 돌아가요
+};
+const fixOf = (v) => Object.keys(FIX).find((k) => FIX[k].for.includes(v));
+let fixP = null;
+function openFix(p) {
+  fixP = p;
+  const need = p.viols.map(fixOf);
+  const others = shuffle(Object.keys(FIX).filter((k) => !need.includes(k))).slice(0, Math.max(2, 6 - need.length));
+  $('fixOpts').innerHTML = shuffle([...need, ...others]).map((k) => `<button class="chip" data-k="${k}">${FT(k)}${k in G.stock ? ` (남은 ${G.stock[k]})` : ''}</button>`).join('');
+  $('btnFix').disabled = true;
+  $('ovFix').hidden = false;
+}
+$('fixOpts').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; b.classList.toggle('on'); $('btnFix').disabled = !$('fixOpts').querySelector('.chip.on'); });
+function setSprite(p, sp) {
+  p.sp = sp; const [w0, h0, ax] = SP[sp]; p.w = w0 * K; p.h = h0 * K;
+  p.body.innerHTML = `<image href="${src(sp)}" x="${-p.w * ax}" y="${-p.h}" width="${p.w}" height="${p.h}"/>${isExt(sp) ? `<g transform="translate(0 ${(-p.h * 0.39).toFixed(1)})"><rect x="-16" y="-6" width="32" height="11.5" rx="3" fill="#fff" stroke="#333" stroke-width=".8"/><text y="2.8" font-size="7.6" font-weight="900" text-anchor="middle" fill="#c62828" font-family="Noto Sans KR">외부업체</text></g>` : ''}`;
+}
+function fixedSprite(p) {
+  const v = p.viols;
+  if (isExt(p.sp)) return p.sp;
+  if (SC.id === 'lab') return isF(p.sp) ? (LABJUG.has(p.sp) || v.includes('gown') ? 'lab_f_gown_bottle' : 'lab_f_ok') : (LABJUG.has(p.sp) || v.includes('gown') ? 'lab_m_gown_bottle' : 'lab_m_ok');
+  if (v.includes('hairnet') || p.sp.startsWith('f_')) return v.includes('gown') || p.sp === 'f_gown_jug' ? 'f_gown_jug' : 'f_ok';
+  if (v.includes('gown') || p.sp === 'm_gown_jug') return 'm_gown_jug';
+  return 'm_ok';
+}
+$('btnFix').onclick = () => {
+  const p = fixP; $('ovFix').hidden = true;
+  const picked = [...$('fixOpts').querySelectorAll('.chip.on')].map((b) => b.dataset.k);
+  const need = p.viols.map(fixOf);
+  const right0 = picked.filter((k) => need.includes(k)), bad = picked.filter((k) => !need.includes(k));
+  const noStock = right0.filter((k) => k in G.stock && G.stock[k] <= 0);
+  const right = right0.filter((k) => !noStock.includes(k));
+  right.forEach((k) => { if (k in G.stock) G.stock[k]--; }); renderBox();
+  const miss = need.filter((k) => !right.includes(k));
+  const pts = right.length * 5 - bad.length * 3;
+  G.score += pts; G.fixMiss = (G.fixMiss || 0) + bad.length + miss.length;
+  if (miss.length) bubble(p, '조치 필요');
+  if (!miss.length) {
+    p.fixedOk = true; p.dest = null; p.workUntil = null; bubble(p, '');
+    setSprite(p, fixedSprite(p));
+    if (p.lane || p.sp === 'm_pour' || p.viols.includes('drain')) { p.lane = false; p.zone = ZONES[0]; p.walk = true; p.tx = p.x; p.ty = ZONES[0].y2 - 6; p.speed = 14; }
+    else { p.walk = true; p.zone = p.zone || ZONES[0]; }
+    if (p.viols.includes('ext')) {
+      const cands = G.people.filter((q) => q !== p && q.state !== 'acc' && !isExt(q.sp) && !q.viol && !G.people.some((r) => r.follow === q));
+      const lead = cands.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (lead) { p.follow = lead; p.escorted = true; p.walk = false; p.lane = false; }
+    }
+  }
+  mark(p); hud();
+  const why = { warn: '주의만 주고 보내면 위반은 그대로예요. 그 자리에서 바로잡아야 해요.', mop: '걸레로 닦은 폐수도 결국 버려져요. 폐수는 처리장에서 처리해요.' };
+  const lines = [...right.map((k) => `<li><span class="t ok">맞음</span><span>${FT(k)}</span></li>`),
+    ...bad.map((k) => `<li><span class="t" style="background:#5b636b">불필요</span><span>${FT(k)}${why[k] ? `<br><span class="sub">${why[k]}</span>` : ''}</span></li>`),
+    ...miss.map((k) => noStock.includes(k) ? `<li><span class="t">재고 없음</span><span>${FT(k)} — 보호구함에 ${STOCK[k]}이(가) 없어요.</span></li>` : `<li><span class="t">빠짐</span><span>${FT(k)}</span></li>`)].join('');
+  feedback(!bad.length && !miss.length ? `조치 완료! +${pts}` : miss.length ? `조치가 부족해요 ${pts >= 0 ? '+' : ''}${pts}` : `조치는 됐지만 불필요한 것도 골랐어요 ${pts >= 0 ? '+' : ''}${pts}`,
+    `<ul class="list">${lines}</ul>${miss.length ? `<p class="sub">${noStock.length ? '보호구함을 채운 뒤 ' : ''}이 사람을 다시 눌러 조치를 마무리하세요. 그 전까지는 일을 멈추고 기다려요.</p>` : '<p class="sub">보호구를 갖추고 다시 일하러 가요.</p>'}`);
+};
+function checkEnd() { if (!G.over && !G.events.some((e) => !e.done) && !G.people.some((p) => p.viol && p.state !== 'hit' && p.state !== 'acc')) endGame(true); }
+// 위반이 된 사람이 위험 지점으로 가게 하기
+function sendToDanger(p, v) {
+  const ds = (DEST[v] || []).filter((k) => ZONES[SPOTS[k].z] === p.zone && !G.people.some((q) => q !== p && q.dest === k && q.state === null));
+  if (ds.length) { p.dest = pick(ds); p.goAt = G.el + rnd(4, 7); p.going = false; p.workUntil = null; }
+  else p.accAt = G.el + rnd(10, 14);
+}
+const SUDDEN = { m_ok: { goggle: 'm_nogoggle', helmet: 'm_nohelmet', strap: 'm_strap' }, f_ok: { hairnet: 'f_nonet' }, lab_m_ok: { goggle: 'lab_m_nogoggle' } };
+function fireEvent(e) {
+  e.done = true;
+  if (e.type === 'sudden') {
+    const c = G.people.filter((p) => !p.viol && !p.follow && !G.people.some((q) => q.follow === p) && [null, 'pass', 'wrong'].includes(p.state) && SUDDEN[p.sp]
+      && Object.keys(SUDDEN[p.sp]).some((v) => SC.viols.includes(v)));
+    if (!c.length) return;
+    const p = pick(c.filter((q) => q.zone === ZONES[0]).length ? c.filter((q) => q.zone === ZONES[0]) : c);
+    const v = pick(Object.keys(SUDDEN[p.sp]).filter((k) => SC.viols.includes(k)));
+    setSprite(p, SUDDEN[p.sp][v]);
+    p.passed = p.state === 'pass'; p.state = null; p.viol = v; p.viols = [v]; p.visit = null; p.arrive = false; bubble(p, '');
+    sendToDanger(p, v); G.total++; G.sudden++; mark(p);
+  } else if (e.type === 'leave') {
+    const x = G.people.find((p) => p.escorted && p.follow && !p.viol && p.state !== 'acc');
+    if (!x) return;
+    const lead = x.follow;
+    x.follow = null; x.escorted = false; x.walk = true; x.zone = lead.zone || ZONES[0]; x.speed = rnd(11, 17) * SPD();
+    x.passed = x.state === 'pass'; x.state = null; x.viol = 'ext'; x.viols = ['ext'];
+    [x.tx, x.ty] = spot(x.zone); [lead.tx, lead.ty] = spot(lead.zone || ZONES[0]); lead.wait = rnd(3, 5);
+    sendToDanger(x, 'ext'); G.total++; G.left++; mark(x);
+  }
+  hud();
+}
+
+// ---------- 시간 / 종료 ----------
+let last = 0;
+function tick(t) {
+  const dt = Math.min(0.05, last ? (t - last) / 1000 : 0); last = t;
+  if (G && !G.over && !G.paused) {
+    G.time -= dt; G.el += dt;
+    G.people.forEach((p) => move(p, dt));
+    separate(dt);
+    forklift(dt);
+    G.events.forEach((e) => { if (!e.done && G.el >= e.at) fireEvent(e); });
+    if (!G.paused) { const due = G.people.find((p) => p.state === null && (p.accAt && G.el >= p.accAt || p.workUntil && G.el >= p.workUntil)); if (due) accident(due); }
+    warnCheck();
+    if (G.time <= 0) { G.time = 0; endGame(false); }
+    place(); hud();
+  }
+  requestAnimationFrame(tick);
+}
+function endGame(cleared) {
+  G.over = true; G.paused = true; $('warn').hidden = true;
+  const bonus = cleared && !G.acc ? Math.ceil(G.time) : 0;
+  const lv0 = LV; if (cleared && !G.acc && LV < 5) LV++; else if (G.acc >= 2 && LV > 1) LV--;
+  G.score += bonus; G.people.forEach(mark); hud();
+  $('endTitle').textContent = (G.acc === 0 && cleared ? '무사고 순찰 완료!' : G.acc ? `사고 ${G.acc}건 발생` : '순찰 종료') + (LV > lv0 ? ` → ${LV}단계로!` : LV < lv0 ? ` → ${LV}단계로 내려가요` : '');
+  $('endScore').textContent = `${G.score}점`;
+  $('endSub').textContent = `적발 ${G.found}/${G.total} · 사고 ${G.acc} · 잘못 적발 ${G.wrong} · 이유 틀림 ${G.reasonMiss || 0} · 조치 틀림 ${G.fixMiss || 0}${G.sudden || G.left ? ` · 돌발 ${G.sudden + G.left}건` : ''}${bonus ? ` · 시간 보너스 +${bonus}` : ''}`;
+  const tag = (p) => p.state === 'hit' ? ['ok', '적발'] : p.state === 'acc' ? ['', '사고'] : ['', '놓침'];
+  $('endList').innerHTML = G.people.filter((p) => p.viol).map((p) => { const [c, l] = tag(p);
+    return `<li><span class="t ${c}">${l}</span><span><b>${p.viols.map((v) => NAME(v)).join(' + ')}</b><br>${p.state === 'acc' ? ACC(p.viol) + ' ' : ''}${p.viols.map((v) => RULE(v)).join(' ')}</span></li>`; }).join('');
+  $('ovEnd').hidden = false;
+}
+const hint = document.querySelector('.hint'), HINT = hint.textContent;
+$('btnView').onclick = () => { $('ovEnd').hidden = true; hint.innerHTML = '노란 점선: 놓친 위반자 · <a href="#" id="lnkAgain">새 현장 순찰</a>'; $('lnkAgain').onclick = (e) => { e.preventDefault(); restart(); }; };
+function restart() { $('ovEnd').hidden = true; hint.textContent = HINT; newGame(); G.paused = false; }
+$('btnAgain').onclick = restart;
+$('btnStart').onclick = () => { $('ovStart').hidden = true; G.paused = false; };
+newGame();
+requestAnimationFrame(tick);
+}
+</script>
