@@ -15,7 +15,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--red);color:#fff;position:sticky;top:0;z-index:5;padding-top:calc(10px + env(safe-area-inset-top,0px))}
-header h1{font:400 20px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1}
+header h1{font:400 19px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1;white-space:nowrap}
 .pill{background:rgba(0,0,0,.22);border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
 #timer.low,#left.low{background:#fff;color:var(--red)}
 #stage{position:relative;line-height:0}
@@ -67,6 +67,7 @@ ol.rank li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;padding:7px
 ol.rank li.me{background:light-dark(#fde3e6,#4a1c24);font-weight:700}ol.rank .n{font-weight:900;color:var(--red)}ol.rank .d{color:var(--mute);font-size:13px}
 ul.viols{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 ul.viols li{background:light-dark(#fdf0f1,#33222a);border-left:4px solid var(--red);border-radius:8px;padding:7px 10px;font-size:14px;font-weight:700}
+.ans{margin-top:10px;padding:10px 12px;border-radius:8px;background:light-dark(#fff6d6,#3a3216);border-left:5px solid #e0a800;font-size:15px}.ans b{color:light-dark(#7a5a00,#ffd84d)}
 #btnCatch:disabled{opacity:.45;cursor:default}
 @keyframes bob{50%{transform:translateY(-1.2px)}}
 .bob{animation:bob 1.6s ease-in-out infinite}
@@ -178,7 +179,7 @@ const NORMAL = ['m_ok', 'm_ok', 'f_ok', 'f_ok', 'm_gown_jug', 'f_gown_jug'];
 
 // 걸어 다니는 구역 (통행로·우수로 제외)
 // ---------- 장소 ----------
-const LANE_Y = 348, FL_W = 92, FL_Y = 292, CROSS_X = 272;
+const LANE_Y = 348, FL_W = 92, FL_Y = 292, CROSS_X = 238;
 const SCENES = [
   { id: 'plant', name: '생산동', bg: 'bg', flip: true, lane: true, drain: [298, 532],
     viols: ['strap', 'helmet', 'goggle', 'gown', 'hairnet', 'lane', 'ext', 'drain'],
@@ -218,7 +219,7 @@ let LV = 1;
 const MAX_MISS = 3;   // 실수(정상인 적발·사고)가 이만큼 쌓이면 바로 종료
 const misses = () => G.wrong + G.acc;
 const SPD = () => 1 + 0.12 * (LV - 1), WORK = () => Math.max(2.5, 4 - 0.35 * (LV - 1)), FKS = () => 48 + 6 * (LV - 1);
-function setScene() { sceneIdx = sceneIdx < 0 ? R(SCENES.length) : (sceneIdx + 1 + R(SCENES.length - 1)) % SCENES.length; SC = SCENES[sceneIdx]; ZONES = SC.zones; SPOTS = SC.spots; DEST = SC.dest; document.querySelector('header h1').textContent = `${SC.name} 순찰 · ${LV}단계`; }
+function setScene() { sceneIdx = sceneIdx < 0 ? R(SCENES.length) : (sceneIdx + 1 + R(SCENES.length - 1)) % SCENES.length; SC = SCENES[sceneIdx]; ZONES = SC.zones; SPOTS = SC.spots; DEST = SC.dest; document.querySelector('header h1').textContent = `${SC.name} · ${LV}단계`; }
 const ACC = (v) => SC.acc[v] || RULES[v].acc;
 const BASE_SPRITES = { normal: NORMAL, viol: SPRITE, ext: ['ext_gray', 'ext_beige'], lead: ['m_ok', 'f_ok'] };
 const SPR = () => SC.sprites || BASE_SPRITES;
@@ -242,7 +243,7 @@ function newGame() {
   const zoneFor = () => pick([ZONES[0], ZONES[1], ZONES[1]]);
   viols.forEach((v) => {
     if (v === 'lane') { const exs = ['helmet', 'goggle', 'strap', 'hairnet', 'gown', 'ext'].filter((k) => SC.viols.includes(k)); const ex = exs.length && Math.random() < 0.6 ? pick(exs) : null;
-      add({ sp: !ex ? pick(SPR().normal) : ex === 'ext' ? pick(SPR().ext) : SPR().viol[ex], viol: v, viols: ex ? ['lane', ex] : ['lane'], x: rnd(30, 200), y: LANE_Y, lane: true, speed: rnd(9, 13) * SPD() }); }
+      add({ sp: !ex ? pick(SPR().normal) : ex === 'ext' ? pick(SPR().ext) : SPR().viol[ex], viol: v, viols: ex ? ['lane', ex] : ['lane'], x: rnd(30, 190), y: LANE_Y, lane: true, speed: rnd(9, 13) * SPD() }); }
     else if (v === 'drain') add({ sp: 'm_pour', viol: v, x: SC.drain[0], y: SC.drain[1], walk: false });
     else { const dk = pick(DEST[v]); const z = ZONES[SPOTS[dk].z]; const [x, y] = freeSpot(z, people); const me = add({ sp: v === 'ext' ? pick(SPR().ext) : SPR().viol[v], viol: v, x, y, zone: z, dest0: dk });
       // 함정: 외부업체 직원끼리만 다님 → 둘 다 위반
@@ -278,7 +279,7 @@ let layer, fkEl;
 function build() {
   order = '';
   $('scene').innerHTML = `<image href="img/${SC.bg}.webp" x="0" y="0" width="360" height="540" ${SC.flip ? 'transform="translate(360 0) scale(-1 1)"' : ''}/>
-    ${SC.lane ? `<g fill="#f4f4f4" opacity=".92">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${CROSS_X - 20}" y="${336 + i * 9.5}" width="40" height="5" rx="1"/>`).join('')}</g><text x="150" y="331" font-size="14" text-anchor="middle" fill="#f5c518" font-family="Black Han Sans" letter-spacing="2">지게차 통행로</text>
+    ${SC.lane ? `<g fill="#f4f4f4" opacity=".92">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${CROSS_X - 20}" y="${301 + i * 9}" width="40" height="5" rx="1"/>`).join('')}</g><text x="150" y="331" font-size="14" text-anchor="middle" fill="#f5c518" font-family="Black Han Sans" letter-spacing="2">지게차 통행로</text>
     <image id="fk" href="img/forklift.webp" x="0" y="${FL_Y}" width="${FL_W}" height="64"/>` : ''}
     ${SC.drain ? `<g transform="translate(340 470)"><rect x="-19" y="-10" width="38" height="16" rx="3" fill="#2f6fb2"/><text y="2" font-size="10" text-anchor="middle" fill="#fff" font-family="Noto Sans KR" font-weight="700">우수로</text></g>` : ''}
     ${Object.values(SPOTS).map((S) => `<g transform="translate(${S.lx} ${S.ly})" opacity=".92"><rect x="${-S.label.length * 5 - 8}" y="-9" width="${S.label.length * 10 + 16}" height="14" rx="7" fill="rgba(20,24,28,.72)"/><text y="2" font-size="9" text-anchor="middle" fill="#ffd84d" font-family="Noto Sans KR" font-weight="700">${S.label}</text></g>`).join('')}
@@ -296,8 +297,8 @@ function build() {
 function bubble(p, t) {
   if (!p.bb) return;
   if (!t) { p.bb.innerHTML = ''; return; }
-  const w = t.length * 9 + 14;
-  p.bb.innerHTML = `<rect x="${-w / 2}" y="${-p.h - 24}" width="${w}" height="17" rx="8.5" fill="#fff" stroke="#1b1b1b" stroke-width="1"/><text x="0" y="${-p.h - 12}" font-size="10" font-weight="700" text-anchor="middle" fill="#1b1b1b" font-family="Noto Sans KR">${t}</text>`;
+  const w = t.length * 9 + 14, top = p.state === 'acc' ? -52 : -p.h - 24;   // 쓰러진 사람은 바로 위에
+  p.bb.innerHTML = `<rect x="${-w / 2}" y="${top}" width="${w}" height="17" rx="8.5" fill="#fff" stroke="#1b1b1b" stroke-width="1"/><text x="0" y="${top + 12}" font-size="10" font-weight="700" text-anchor="middle" fill="#1b1b1b" font-family="Noto Sans KR">${t}</text>`;
 }
 function mark(p) {
   const h = p.h, cy = -h / 2;
@@ -335,7 +336,7 @@ function move(p, dt) {
   p.moving = false;
   if (p.state === 'acc' || p.state === 'hit' && !p.lane && !p.fixedOk) return;
   if (p.follow) { const L = p.follow; p.tx = Math.min(345, L.x + 28); p.ty = L.y + 3; }
-  else if (p.lane && p.state !== 'hit') { if (Math.abs(p.x - p.tx) < 1) p.tx = p.x < 120 ? rnd(150, 240) : rnd(20, 90); p.ty = LANE_Y; }
+  else if (p.lane && p.state !== 'hit') { if (Math.abs(p.x - p.tx) < 1) p.tx = p.x < 110 ? rnd(140, 200) : rnd(20, 80); p.ty = LANE_Y; }
   else if (p.lane && p.state === 'hit') { p.ty = 280; }
   else if (p.dest && p.state === null && G.el >= p.goAt) {
     const S = SPOTS[p.dest]; p.tx = S.x; p.ty = S.y; p.speed = 20 * SPD();
@@ -395,7 +396,7 @@ function accident(p) {
   $('warn').hidden = true;
   G.paused = true;
   setTimeout(() => {
-    feedback('사고 발생! -10', `<div class="rule acc"><b>${p.passed ? '아까 "정상"으로 통과시킨 사람이에요.' : p.dest ? `${SPOTS[p.dest].label}에서 사고가 났어요.` : '순찰이 늦었어요.'}</b>${ACC(p.viol)}</div>${p.viols.map(ruleBox).join('')}`);
+    feedback('사고 발생! -10', `<div class="rule acc"><b>${p.passed ? '아까 "정상"으로 통과시킨 사람이에요.' : p.dest ? `${SPOTS[p.dest].label}에서 사고가 났어요.` : '순찰이 늦었어요.'}</b>${ACC(p.viol)}</div>${ansBox(`${p.viols.map(NAME).join(' + ')}<br>필요했던 조치: ${fixNames(p)}`)}${p.viols.map(ruleBox).join('')}`);
   }, 700);
 }
 
@@ -409,7 +410,7 @@ $('scene').addEventListener('pointerdown', (e) => {
   sel = p; G.paused = true;
   $('zoomImg').src = src(p.sp); $('zTag').hidden = !isExt(p.sp);
   $('zTitle').textContent = isExt(p.sp) ? '외부업체 직원이에요' : '우리 직원이에요';
-  const where = p.crosser ? (p.y > 296 && p.y < 398 ? '횡단보도로 통행로를 건너고 있어요.' : '횡단보도 앞에 있어요.') : p.drainIdle ? '우수로 옆에 서 있어요. 손에는 아무것도 없어요.' : p.extPair && isExt(p.sp) ? '외부업체 직원끼리만 같이 다니고 있어요. 우리 직원은 없어요.' : p.lane ? '지게차 통행로 위를 걷고 있어요.' : p.sp === 'm_pour' ? '우수로 옆에서 통에 든 물을 붓고 있어요.' : isExt(p.sp) ? (p.escorted ? '우리 직원과 함께 다니고 있어요.' : '주변에 같이 다니는 직원이 없어요.') : '';
+  const where = p.crosser ? (p.y > 292 && p.y < 362 ? '횡단보도로 통행로를 건너고 있어요.' : '횡단보도 앞에 있어요.') : p.drainIdle ? '우수로 옆에 서 있어요. 손에는 아무것도 없어요.' : p.extPair && isExt(p.sp) ? '외부업체 직원끼리만 같이 다니고 있어요. 우리 직원은 없어요.' : p.lane ? '지게차 통행로 위를 걷고 있어요.' : p.sp === 'm_pour' ? '우수로 옆에서 통에 든 물을 붓고 있어요.' : isExt(p.sp) ? (p.escorted ? '우리 직원과 함께 다니고 있어요.' : '주변에 같이 다니는 직원이 없어요.') : '';
   $('zSub').textContent = [JUG.has(p.sp) ? (SC.id === 'lab' ? '시약병을 들고 있어요.' : '화학물질 말통을 들고 있어요.') : '', where].filter(Boolean).join(' ') || '보호구를 잘 살펴보세요.';
   $('zOpts').innerHTML = VIOLS.map((v) => `<button class="chip" data-v="${v}">${NAME(v)}</button>`).join('');
   $('btnCatch').disabled = true; $('btnCatch').textContent = '위반 적발';
@@ -434,11 +435,13 @@ function normalWhy(p) {
 }
 let afterFb = null;
 function feedback(title, html, next, label) { G.paused = true; afterFb = next || null; $('fbTitle').textContent = title; $('fbBody').innerHTML = html; $('btnFb').textContent = label || '계속 순찰'; $('ovFb').hidden = false; }
+const fixNames = (p) => p.viols.map(fixOf).map(FT).join(', ');
+const ansBox = (html) => `<div class="ans"><b>정답</b> ${html}</div>`;
 const ruleBox = (v) => `<div class="rule"><b>${NAME(v)}</b>${RULE(v)}</div>`;
 $('btnCatch').onclick = () => {
   const p = sel; $('ovZoom').hidden = true;
   const picked = [...$('zOpts').querySelectorAll('.chip.on')].map((b) => b.dataset.v);
-  if (!p.viol) { p.state = 'wrong'; G.score -= 5; G.wrong++; mark(p); hud(); feedback('정상인 사람이에요 -5', `<div class="rule ok"><b>규정을 지키고 있어요</b>${normalWhy(p)}</div>`); return; }
+  if (!p.viol) { p.state = 'wrong'; G.score -= 5; G.wrong++; mark(p); hud(); feedback('정상인 사람이에요 -5', `${ansBox('정상 — 위반이 없어요')}<div class="rule ok"><b>규정을 지키고 있어요</b>${normalWhy(p)}</div>`); return; }
   const alsoOk = (v) => v === 'strap' && p.viols.includes('helmet');   // 안전모를 안 썼으면 턱끈도 당연히 안 맨 것
   const right = picked.filter((v) => p.viols.includes(v)), also = picked.filter(alsoOk), bad = picked.filter((v) => !p.viols.includes(v) && !alsoOk(v)), miss = p.viols.filter((v) => !picked.includes(v));
   const pts = right.length * 10 - bad.length * 3;
@@ -448,7 +451,7 @@ $('btnCatch').onclick = () => {
     ...also.map((v) => `<li><span class="t ok">맞음</span><span>${NAME(v)} <span class="sub">(안전모가 없으니 턱끈도 못 맨 거예요)</span></span></li>`),
     ...bad.map((v) => `<li><span class="t" style="background:#5b636b">아님</span><span>${NAME(v)}</span></li>`),
     ...miss.map((v) => `<li><span class="t">놓침</span><span>${NAME(v)}</span></li>`)].join('');
-  feedback(title, `<ul class="list">${lines}</ul>${p.viols.map(ruleBox).join('')}<p class="sub">${p.dest ? `이 사람은 ${SPOTS[p.dest].label}(으)로 가려던 참이었어요. ` : ''}잡지 않았다면: ${ACC(p.viol)}</p>`, () => openFix(p), '조치하기');
+  feedback(title, `<ul class="list">${lines}</ul>${bad.length || miss.length ? ansBox(p.viols.map(NAME).join(' + ')) : ''}${p.viols.map(ruleBox).join('')}<p class="sub">${p.dest ? `이 사람은 ${SPOTS[p.dest].label}(으)로 가려던 참이었어요. ` : ''}잡지 않았다면: ${ACC(p.viol)}</p>`, () => openFix(p), '조치하기');
 };
 $('btnPass').onclick = () => {
   const p = sel; $('ovZoom').hidden = true;
@@ -457,7 +460,7 @@ $('btnPass').onclick = () => {
   else mark(p);
   G.paused = false;
 };
-$('btnFb').onclick = () => { $('ovFb').hidden = true; if (afterFb) { const f = afterFb; afterFb = null; f(); return; } if (!G.over && misses() >= MAX_MISS) { endGame(false); return; } G.paused = false; if (!G.fk.speed) G.fk.speed = FKS(); checkEnd(); };
+$('btnFb').onclick = () => { $('ovFb').hidden = true; if (afterFb) { const f = afterFb; afterFb = null; f(); return; } if (!G.over && misses() >= MAX_MISS) { endGame(false); return; } G.paused = false; pace(); if (!G.fk.speed) G.fk.speed = FKS(); checkEnd(); };
 // ---------- 조치 ----------
 const FIX = {
   hat: { t: '안전모 씌워 주기', for: ['helmet'] }, strap: { t: '턱끈 바르게 매 주기', for: ['strap'] }, goggle: { t: '보안경 씌워 주기', for: ['goggle'] },
@@ -529,8 +532,31 @@ $('btnFix').onclick = () => {
     ...bad.map((k) => `<li><span class="t" style="background:#5b636b">불필요</span><span>${FT(k)}${why[k] ? `<br><span class="sub">${why[k]}</span>` : ''}</span></li>`),
     ...miss.map((k) => noStock.includes(k) ? `<li><span class="t">재고 없음</span><span>${FT(k)} — 보호구함에 ${STOCK[k]}이(가) 없어요.</span></li>` : `<li><span class="t">빠짐</span><span>${FT(k)}</span></li>`)].join('');
   feedback(!bad.length && !miss.length ? `조치 완료! +${pts}` : miss.length ? `조치가 부족해요 ${pts >= 0 ? '+' : ''}${pts}` : `조치는 됐지만 불필요한 것도 골랐어요 ${pts >= 0 ? '+' : ''}${pts}`,
-    `<ul class="list">${lines}</ul>${miss.length ? `<p class="sub">${noStock.length ? '보호구함을 채운 뒤 ' : ''}이 사람을 다시 눌러 조치를 마무리하세요. 그 전까지는 일을 멈추고 기다려요.</p>` : '<p class="sub">보호구를 갖추고 다시 일하러 가요.</p>'}`);
+    `<ul class="list">${lines}</ul>${bad.length || miss.length ? ansBox(`조치: ${need.map(FT).join(', ')}`) : ''}${miss.length ? `<p class="sub">${noStock.length ? '보호구함을 채운 뒤 ' : ''}이 사람을 다시 눌러 조치를 마무리하세요. 그 전까지는 일을 멈추고 기다려요.</p>` : '<p class="sub">보호구를 갖추고 다시 일하러 가요.</p>'}`);
 };
+// 한 명이 끝나면(조치·사고) 다음 위반이 곧바로 움직이게 앞당기기
+function pace() {
+  if (!G || G.over) return;
+  const live = G.people.filter((p) => p.viol && p.state === null);
+  // 짝을 잃었거나 할 일이 정해지지 않은 위반자 → 스스로 움직이게
+  live.forEach((p) => {
+    if (p.lane || p.goAt != null || p.accAt) return;
+    if (p.follow) { const L = p.follow; p.follow = null; p.walk = true; p.zone = L.zone || ZONES[0]; p.speed = rnd(11, 17) * SPD(); }
+    p.zone = p.zone || ZONES[0]; sendToDanger(p, p.viol);
+  });
+  const soon = (p) => p.workUntil || p.going || (p.goAt != null && p.goAt <= G.el + 4) || (p.accAt && p.accAt <= G.el + 8) || (p.lane && G.fk.go <= 4);
+  if (live.some(soon)) return;
+  const cand = live.map((p) => ({ p, t: p.lane ? G.el + G.fk.go : p.goAt ?? p.accAt })).sort((x, y) => x.t - y.t)[0];
+  if (cand) {
+    const p = cand.p;
+    if (p.lane) G.fk.go = Math.min(G.fk.go, rnd(2, 4));
+    else if (p.goAt != null) p.goAt = Math.min(p.goAt, G.el + rnd(2, 4));
+    else p.accAt = Math.min(p.accAt, G.el + rnd(6, 8));
+    return;
+  }
+  const ev = G.events.filter((e) => !e.done).sort((x, y) => x.at - y.at)[0];
+  if (ev) ev.at = Math.min(ev.at, G.el + rnd(2, 4));
+}
 function checkEnd() { if (!G.over && !G.events.some((e) => !e.done) && !G.people.some((p) => p.viol && !p.fixedOk && p.state !== 'acc')) endGame(true); }
 // 위반이 된 사람이 위험 지점으로 가게 하기
 function sendToDanger(p, v) {
@@ -585,12 +611,13 @@ function endGame(cleared) {
   const bonus = cleared && !G.acc ? Math.ceil(G.time) : 0;
   const lv0 = LV; if (cleared && !G.acc && LV < 5) LV++; else if (G.acc >= 2 && LV > 1) LV--;
   G.score += bonus; G.people.forEach(mark); hud();
+  G.people.filter((p) => p.viol && !p.fixedOk).forEach((p) => bubble(p, p.viols.map(NAME).join('+')));
   $('endTitle').textContent = (misses() >= MAX_MISS && !cleared ? `실수 ${MAX_MISS}번! 순찰 중단` : G.acc === 0 && cleared ? '무사고 순찰 완료!' : G.time <= 0 ? '시간 종료' : G.acc ? `사고 ${G.acc}건 발생` : '순찰 종료') + (LV > lv0 ? ` → ${LV}단계로!` : LV < lv0 ? ` → ${LV}단계로 내려가요` : '');
   $('endScore').textContent = `${G.score}점`;
   $('endSub').textContent = `적발 ${G.found}/${G.total} · 사고 ${G.acc} · 잘못 적발 ${G.wrong} · 이유 틀림 ${G.reasonMiss || 0} · 조치 틀림 ${G.fixMiss || 0}${G.sudden || G.left ? ` · 돌발 ${G.sudden + G.left}건` : ''}${bonus ? ` · 시간 보너스 +${bonus}` : ''}`;
   const tag = (p) => p.fixedOk ? ['ok', '조치'] : p.state === 'hit' ? ['', '조치X'] : p.state === 'acc' ? ['', '사고'] : ['', '놓침'];
   $('endList').innerHTML = G.people.filter((p) => p.viol).map((p) => { const [c, l] = tag(p);
-    return `<li><span class="t ${c}">${l}</span><span><b>${p.viols.map((v) => NAME(v)).join(' + ')}</b><br>${p.state === 'acc' ? ACC(p.viol) + ' ' : ''}${p.viols.map((v) => RULE(v)).join(' ')}</span></li>`; }).join('');
+    return `<li><span class="t ${c}">${l}</span><span><b>${p.viols.map((v) => NAME(v)).join(' + ')}</b><br>${p.state === 'acc' ? ACC(p.viol) + ' ' : ''}${p.viols.map((v) => RULE(v)).join(' ')}<br><span class="sub">정답 조치: ${fixNames(p)}</span></span></li>`; }).join('');
   $('ovEnd').hidden = false;
   const lvPlayed = LV > lv0 ? lv0 : LV < lv0 ? lv0 : LV;
   $('rankMsg').textContent = '저장하는 중…'; $('rankPeople').innerHTML = ''; $('rankDepts').innerHTML = '';
