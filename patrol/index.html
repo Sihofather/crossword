@@ -65,6 +65,8 @@ button.link{background:none;color:var(--mute);text-decoration:underline;min-heig
 ol.rank{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
 ol.rank li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;padding:7px 10px;border-radius:9px;background:light-dark(#f1f3f5,#2a3036)}
 ol.rank li.me{background:light-dark(#fde3e6,#4a1c24);font-weight:700}ol.rank .n{font-weight:900;color:var(--red)}ol.rank .d{color:var(--mute);font-size:13px}
+ul.viols{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ul.viols li{background:light-dark(#fdf0f1,#33222a);border-left:4px solid var(--red);border-radius:8px;padding:7px 10px;font-size:14px;font-weight:700}
 #btnCatch:disabled{opacity:.45;cursor:default}
 @keyframes bob{50%{transform:translateY(-1.2px)}}
 .bob{animation:bob 1.6s ease-in-out infinite}
@@ -82,7 +84,8 @@ ol.rank li.me{background:light-dark(#fde3e6,#4a1c24);font-weight:700}ol.rank .n{
     <h2>오늘의 안전순찰</h2>
     <p>당신은 오늘의 순찰자예요. 현장에 <b>규정을 어긴 사람</b>이 2~4명 숨어 있어요. 60초 안에 모두 적발하세요. 위반이 <b>두 개</b>인 사람도 있어요. <b>늦게 잡거나 그냥 통과시키면 사고가 나요.</b></p>
     <p class="sub">우리 직원: 네이비 작업복 · 노란 안전모 · 검은 안전화<br>실험실: 안전모 없이 흰 안전화 (머리망은 필요 없음)</p>
-    <ul class="list" id="ruleList"></ul>
+    <p class="rh" style="margin:12px 0 6px">찾아야 할 위반 8가지</p>
+    <ul class="viols" id="ruleList"></ul>
     <p class="sub" style="margin-top:10px"><b>주의:</b> 처음엔 괜찮던 사람이 일하다 보호구를 벗거나, 같이 다니던 외부업체 직원이 혼자 떨어지기도 해요. 조치할 보호구는 보호구함에서 꺼내 쓰고, 다 떨어지면 채우러 가야 해요(5초). 무사고로 다 잡으면 다음 단계로 올라가요.</p>
     <p class="sub" style="margin-top:10px">맞힌 위반 하나 +10 · 틀리게 고른 위반 -3 · 맞는 조치 +5 · 틀린 조치 -3 · 정상인 사람 적발 -5 · 사고 -10 · 사고 없이 다 잡으면 남은 시간만큼 보너스. 매 판 사람과 위반이 바뀌어요.</p>
     <form id="who" class="who">
@@ -161,7 +164,7 @@ const RULES = {
     acc: '버린 폐수가 우수로를 타고 하천으로 흘러가 물고기가 떼죽음했어요. 환경 사고로 신고됐어요.' }
 };
 const VIOLS = Object.keys(RULES);
-$('ruleList').innerHTML = VIOLS.map((k) => `<li><span class="t">적발</span><span>${RULES[k].name}</span></li>`).join('');
+$('ruleList').innerHTML = VIOLS.map((k) => `<li>${RULES[k].name}</li>`).join('');
 
 const SP = {"m_ok":[34.3,71.7,.5],"ext_beige":[33.3,72.2,.5],"ext_gray":[33.6,72.2,.5],"f_gown_jug":[34.6,72,.5],"f_nonet":[33.3,72,.5],"f_ok":[33.6,72,.5],"m_pour":[37.8,71.3,.351],"m_nogown_jug":[34.7,72.2,.5],"m_gown_jug":[36.3,72.3,.5],"m_nogoggle":[34,72,.5],"m_nohelmet":[33.2,68.5,.5],"m_strap":[36.8,72,.5],"lab_m_ok":[30.9,70.0,0.501],"lab_m_nogoggle":[30.9,70.0,0.501],"lab_f_nonet":[34.3,68.5,0.499],"lab_f_gown_bottle":[30.8,68.5,0.500],"lab_m_nogown_bottle":[30.8,69.9,0.500],"lab_m_gown_bottle":[30.8,70.0,0.500],"lab_ext":[30.7,69.9,0.500],"lab_f_ok":[30.8,68.5,0.500]};
 const isExt = (sp) => sp.includes('ext');
