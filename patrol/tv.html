@@ -50,15 +50,15 @@ ol li:first-child{background:#3a2a10}
   const game = new URL('./', location.href).href;   // 같은 폴더의 게임(index.html)
   $('url').textContent = game;
   try { new QRCode($('qr'), { text: game, width: 256, height: 256 }); } catch (e) { $('qr').textContent = ''; }
-  async function draw() {
-    const r = await PatrolRank.load();
+  function draw(r) {
     const max = Math.max(1, ...r.depts.map((d) => d.total));
     $('dept').innerHTML = r.depts.slice(0, 8).map((d, i) => `<div class="row"><span class="n">${i + 1}</span><span class="nm">${esc(d.dept)}<span class="c">${d.n}명 참여</span></span><span class="bar"><i style="width:${(d.total / max * 100).toFixed(1)}%"></i></span><span class="v">${d.total}점</span></div>`).join('') || '<p class="empty">아직 기록이 없어요. 첫 순찰자가 되어 보세요!</p>';
     $('people').innerHTML = r.people.slice(0, 10).map((p, i) => `<li><span class="n">${i + 1}</span><span>${esc(p.name)}<span class="d">${esc(p.dept || '')}</span></span><b>${p.score}점</b></li>`).join('') || '<li><span></span><span class="empty">아직 기록이 없어요</span><span></span></li>';
     const t = new Date();
-    $('st').textContent = (r.mode === 'server' ? '' : '서버 미연결 · ') + `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 갱신 · 참여 ${r.people.length}명`;
+    $('st').textContent = (r.mode === 'server' ? '실시간' : '서버 미연결') + ` · ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 갱신 · 참여 부서 ${r.depts.length}곳`;
   }
-  draw(); setInterval(draw, 20000);
+  PatrolRank.watch(draw);   // 새 기록이 들어올 때만 바뀐 부분을 받아 와요
+
 }
 </script>
 </body>

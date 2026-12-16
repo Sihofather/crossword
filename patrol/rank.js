@@ -1,7 +1,11 @@
-// 랭킹: Firebase(Firestore) 'patrol_scores' 컬렉션에 저장·조회
+// 랭킹 (Firebase Firestore, 프로젝트 safety-ox-run)
+//  - patrol_scores : 판마다 기록 1건 (기록 보관용, 화면에서는 읽지 않음)
+//  - patrol_best   : 사람(이름+부서)마다 최고점 1건  → 개인 랭킹
+//  - patrol_dept   : 부서마다 합계 1건 (부서원 최고점 합계) → 부서 랭킹
+// 화면은 patrol_best 상위 10건 + patrol_dept 만 읽어서 Firestore 읽기 횟수를 적게 유지해요.
 // Firebase에 연결이 안 되는 곳(미리보기 등)에서는 이 기기(브라우저)에만 저장합니다.
 (() => {
-  // safety-ox-run 프로젝트 설정 — 웹페이지에 원래 공개되는 값이에요. 쓰기 제한은 firestore.rules에서 해요.
+  // 웹페이지에 원래 공개되는 값이에요. 쓰기 제한은 firestore.rules에서 해요.
   const CONFIG = {
     apiKey: 'AIzaSyCS2Xoygl3mIb2R5WBrd-i7EBcn1bmlqrg',
     authDomain: 'safety-ox-run.firebaseapp.com',
@@ -11,8 +15,8 @@
     appId: '1:243259983782:web:cb450cd5f7c7e0ef01b167'
   };
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-  const COL = 'patrol_scores';
   const LOCAL = 'patrolScoresLocal';
+  const NO_DEPT = '(부서 없음)';
   let fs = null, db = null, ready = null;
 
   function start() {
@@ -26,53 +30,87 @@
     })();
     return ready;
   }
-  const localList = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '[]'); } catch (e) { return []; } };
 
-  // 한 사람(이름+부서) 최고 기록만 남기기 · 부서 점수 = 부서원 최고점 합계
-  function summarize(rows) {
+  // 띄어쓰기 차이("안전환경팀" / "안전환경 팀")는 같은 사람·부서로 봐요
+  const norm = (t) => String(t || '').replace(/\s+/g, '');
+  const enc = (t) => encodeURIComponent(norm(t)).replace(/\./g, '%2E').slice(0, 400);
+  const personId = (name, dept) => `p_${enc(name)}_${enc(dept)}`;
+  const deptId = (dept) => `d_${enc(dept || NO_DEPT)}`;
+
+  const localList = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '[]'); } catch (e) { return []; } };
+  function summarize(rows) {   // 이 기기 기록용
     const best = new Map();
-    rows.forEach((r) => {
-      const key = `${String(r.name).trim()}|${String(r.dept || '').trim()}`;
-      const b = best.get(key);
-      if (!b || r.score > b.score) best.set(key, r);
-    });
+    rows.forEach((r) => { const k = `${norm(r.name)}|${norm(r.dept)}`; const b = best.get(k); if (!b || r.score > b.score) best.set(k, r); });
     const people = [...best.values()].sort((a, b) => b.score - a.score);
     const depts = new Map();
-    people.forEach((p) => {
-      const d = String(p.dept || '').trim() || '(부서 없음)';
-      const x = depts.get(d) || { dept: d, total: 0, n: 0 };
-      x.total += Math.max(0, p.score); x.n++; depts.set(d, x);
-    });
+    people.forEach((p) => { const d = String(p.dept || '').trim() || NO_DEPT, k = norm(d); const x = depts.get(k) || { dept: d, total: 0, n: 0 }; x.total += Math.max(0, p.score); x.n++; depts.set(k, x); });
     return { people, depts: [...depts.values()].sort((a, b) => b.total - a.total) };
   }
 
   window.PatrolRank = {
-    start,
+    start, norm,
     get online() { return !!db; },
+    // 저장: 'server' | 'local'
     async save(rec) {
       await start();
-      const data = {
-        name: String(rec.name).slice(0, 12), dept: String(rec.dept || '').slice(0, 16),
-        score: Math.round(rec.score), level: rec.level, scene: rec.scene,
-        found: rec.found, total: rec.total, acc: rec.acc
-      };
+      const name = String(rec.name).trim().slice(0, 12), dept = String(rec.dept || '').trim().slice(0, 16);
+      const score = Math.round(rec.score);
       if (db) {
-        try { await fs.addDoc(fs.collection(db, COL), { ...data, createdAt: fs.serverTimestamp() }); return 'server'; }
-        catch (e) { console.warn('랭킹 저장 실패', e); }
+        try {
+          const { doc, collection, addDoc, runTransaction, serverTimestamp } = fs;
+          await addDoc(collection(db, 'patrol_scores'), { name, dept, score, level: rec.level, scene: rec.scene, found: rec.found, total: rec.total, acc: rec.acc, createdAt: serverTimestamp() });
+          const bRef = doc(db, 'patrol_best', personId(name, dept)), dRef = doc(db, 'patrol_dept', deptId(dept));
+          await runTransaction(db, async (tx) => {
+            const b = await tx.get(bRef), d = await tx.get(dRef);
+            const old = b.exists() ? b.data().score : null;
+            if (old !== null && score <= old) return;                        // 최고점이 아니면 그대로
+            const add = Math.max(0, score) - Math.max(0, old ?? 0);
+            if (old === null) tx.set(bRef, { name, dept, score, level: rec.level, scene: rec.scene, updatedAt: serverTimestamp() });
+            else tx.update(bRef, { score, level: rec.level, scene: rec.scene, updatedAt: serverTimestamp() });
+            if (!d.exists()) tx.set(dRef, { dept: dept || NO_DEPT, total: add, n: 1, updatedAt: serverTimestamp() });
+            else tx.update(dRef, { total: d.data().total + add, n: d.data().n + (old === null ? 1 : 0), updatedAt: serverTimestamp() });
+          });
+          return 'server';
+        } catch (e) { console.warn('랭킹 저장 실패', e); }
       }
-      const list = localList(); list.push({ ...data, at: Date.now() });
+      const list = localList(); list.push({ name, dept, score, at: Date.now() });
       try { localStorage.setItem(LOCAL, JSON.stringify(list.slice(-300))); } catch (e) {}
       return 'local';
     },
-    async load() {
+    // 불러오기: { mode, people(상위 10), depts, myRank }
+    async load(me) {
       await start();
       if (db) {
         try {
-          const snap = await fs.getDocs(fs.query(fs.collection(db, COL), fs.orderBy('score', 'desc'), fs.limit(500)));
-          return { mode: 'server', ...summarize(snap.docs.map((d) => d.data())) };
+          const { collection, query, orderBy, limit, getDocs, getDoc, doc, where, getCountFromServer } = fs;
+          const [ps, ds] = await Promise.all([
+            getDocs(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(10))),
+            getDocs(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(30)))
+          ]);
+          const out = { mode: 'server', people: ps.docs.map((x) => x.data()), depts: ds.docs.map((x) => x.data()), myRank: null, mine: null };
+          if (me && me.name) {
+            const m = await getDoc(doc(db, 'patrol_best', personId(me.name, me.dept)));
+            if (m.exists()) {
+              out.mine = m.data();
+              const c = await getCountFromServer(query(collection(db, 'patrol_best'), where('score', '>', out.mine.score)));
+              out.myRank = c.data().count + 1;
+            }
+          }
+          return out;
         } catch (e) { console.warn('랭킹 조회 실패', e); }
       }
-      return { mode: 'local', ...summarize(localList()) };
+      const s = summarize(localList());
+      const mi = me ? s.people.findIndex((p) => norm(p.name) === norm(me.name) && norm(p.dept) === norm(me.dept)) : -1;
+      return { mode: 'local', people: s.people.slice(0, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
+    },
+    // TV용: 바뀐 것만 받아 오기 (읽기 횟수 절약)
+    async watch(onData) {
+      await start();
+      if (!db) { const s = summarize(localList()); onData({ mode: 'local', people: s.people.slice(0, 10), depts: s.depts }); return; }
+      const { collection, query, orderBy, limit, onSnapshot } = fs;
+      const cur = { mode: 'server', people: [], depts: [] };
+      onSnapshot(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(10)), (s) => { cur.people = s.docs.map((x) => x.data()); onData(cur); }, (e) => console.warn(e));
+      onSnapshot(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(10)), (s) => { cur.depts = s.docs.map((x) => x.data()); onData(cur); }, (e) => console.warn(e));
     }
   };
 })();

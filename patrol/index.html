@@ -239,7 +239,7 @@ function newGame() {
   const add = (o) => { const p = { state: null, viol: null, viols: o.viol ? [o.viol] : [], passed: false, walk: true, wait: rnd(0, 2), speed: rnd(11, 17) * SPD(), ph: Math.random() * 6, ...o }; p.tx = p.x; p.ty = p.y; people.push(p); return p; };
   const zoneFor = () => pick([ZONES[0], ZONES[1], ZONES[1]]);
   viols.forEach((v) => {
-    if (v === 'lane') { const ex = Math.random() < 0.6 ? pick(['helmet', 'goggle', 'strap', 'hairnet', 'gown', 'ext']) : null;
+    if (v === 'lane') { const exs = ['helmet', 'goggle', 'strap', 'hairnet', 'gown', 'ext'].filter((k) => SC.viols.includes(k)); const ex = exs.length && Math.random() < 0.6 ? pick(exs) : null;
       add({ sp: !ex ? pick(SPR().normal) : ex === 'ext' ? pick(SPR().ext) : SPR().viol[ex], viol: v, viols: ex ? ['lane', ex] : ['lane'], x: rnd(30, 200), y: LANE_Y, lane: true, speed: rnd(9, 13) * SPD() }); }
     else if (v === 'drain') add({ sp: 'm_pour', viol: v, x: SC.drain[0], y: SC.drain[1], walk: false });
     else { const dk = pick(DEST[v]); const z = ZONES[SPOTS[dk].z]; const [x, y] = freeSpot(z, people); const me = add({ sp: v === 'ext' ? pick(SPR().ext) : SPR().viol[v], viol: v, x, y, zone: z, dest0: dk });
@@ -323,7 +323,8 @@ function hud() {
   $('score').textContent = `${G.score}점`;
   $('timer').textContent = `${Math.ceil(G.time)}초`;
   $('timer').classList.toggle('low', G.time <= 10);
-  $('left').textContent = `남은 위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}`;
+  const nFix = G.people.filter((p) => p.viol && p.state === 'hit' && !p.fixedOk).length;
+  $('left').textContent = `남은 위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}${nFix ? ` · 조치 ${nFix}` : ''}`;
 }
 
 // ---------- 움직임 ----------
@@ -527,7 +528,7 @@ $('btnFix').onclick = () => {
   feedback(!bad.length && !miss.length ? `조치 완료! +${pts}` : miss.length ? `조치가 부족해요 ${pts >= 0 ? '+' : ''}${pts}` : `조치는 됐지만 불필요한 것도 골랐어요 ${pts >= 0 ? '+' : ''}${pts}`,
     `<ul class="list">${lines}</ul>${miss.length ? `<p class="sub">${noStock.length ? '보호구함을 채운 뒤 ' : ''}이 사람을 다시 눌러 조치를 마무리하세요. 그 전까지는 일을 멈추고 기다려요.</p>` : '<p class="sub">보호구를 갖추고 다시 일하러 가요.</p>'}`);
 };
-function checkEnd() { if (!G.over && !G.events.some((e) => !e.done) && !G.people.some((p) => p.viol && p.state !== 'hit' && p.state !== 'acc')) endGame(true); }
+function checkEnd() { if (!G.over && !G.events.some((e) => !e.done) && !G.people.some((p) => p.viol && !p.fixedOk && p.state !== 'acc')) endGame(true); }
 // 위반이 된 사람이 위험 지점으로 가게 하기
 function sendToDanger(p, v) {
   const ds = (DEST[v] || []).filter((k) => ZONES[SPOTS[k].z] === p.zone && !G.people.some((q) => q !== p && q.dest === k && q.state === null));
@@ -568,6 +569,7 @@ function tick(t) {
     separate(dt);
     forklift(dt);
     G.events.forEach((e) => { if (!e.done && G.el >= e.at) fireEvent(e); });
+    if (!G.paused) checkEnd();
     if (!G.paused) { const due = G.people.find((p) => p.state === null && (p.accAt && G.el >= p.accAt || p.workUntil && G.el >= p.workUntil)); if (due) accident(due); }
     warnCheck();
     if (G.time <= 0) { G.time = 0; endGame(false); }
@@ -583,7 +585,7 @@ function endGame(cleared) {
   $('endTitle').textContent = (G.acc === 0 && cleared ? '무사고 순찰 완료!' : G.acc ? `사고 ${G.acc}건 발생` : '순찰 종료') + (LV > lv0 ? ` → ${LV}단계로!` : LV < lv0 ? ` → ${LV}단계로 내려가요` : '');
   $('endScore').textContent = `${G.score}점`;
   $('endSub').textContent = `적발 ${G.found}/${G.total} · 사고 ${G.acc} · 잘못 적발 ${G.wrong} · 이유 틀림 ${G.reasonMiss || 0} · 조치 틀림 ${G.fixMiss || 0}${G.sudden || G.left ? ` · 돌발 ${G.sudden + G.left}건` : ''}${bonus ? ` · 시간 보너스 +${bonus}` : ''}`;
-  const tag = (p) => p.state === 'hit' ? ['ok', '적발'] : p.state === 'acc' ? ['', '사고'] : ['', '놓침'];
+  const tag = (p) => p.fixedOk ? ['ok', '조치'] : p.state === 'hit' ? ['', '조치X'] : p.state === 'acc' ? ['', '사고'] : ['', '놓침'];
   $('endList').innerHTML = G.people.filter((p) => p.viol).map((p) => { const [c, l] = tag(p);
     return `<li><span class="t ${c}">${l}</span><span><b>${p.viols.map((v) => NAME(v)).join(' + ')}</b><br>${p.state === 'acc' ? ACC(p.viol) + ' ' : ''}${p.viols.map((v) => RULE(v)).join(' ')}</span></li>`; }).join('');
   $('ovEnd').hidden = false;
@@ -593,7 +595,7 @@ function endGame(cleared) {
 }
 const hint = document.querySelector('.hint'), HINT = hint.textContent;
 $('btnView').onclick = () => { if ($('btnView').dataset.home) { delete $('btnView').dataset.home; $('btnView').textContent = '현장 다시 보기'; $('ovEnd').hidden = true; $('ovStart').hidden = false; return; } $('ovEnd').hidden = true; hint.innerHTML = '노란 점선: 놓친 위반자 · <a href="#" id="lnkAgain">새 현장 순찰</a>'; $('lnkAgain').onclick = (e) => { e.preventDefault(); restart(); }; };
-function restart() { $('ovEnd').hidden = true; hint.textContent = HINT; newGame(); G.paused = false; }
+function restart() { $('ovEnd').hidden = true; hint.textContent = HINT; newGame(); if (!ME.name) { $('ovStart').hidden = false; return; } G.paused = false; }
 $('btnAgain').onclick = restart;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let ME = { name: '', dept: '' };
@@ -608,13 +610,14 @@ $('who').addEventListener('submit', (e) => {
 window.PatrolRank && PatrolRank.start();
 async function showRank(saved) {
   $('rankMsg').textContent = '불러오는 중…';
-  const r = await PatrolRank.load();
+  const r = await PatrolRank.load(ME.name ? ME : null);
   $('rankMsg').textContent = r.mode === 'server' ? (saved === 'local' ? '(저장 실패 — 이 기기에만 저장됨)' : '') : '(서버 미연결 — 이 기기 기록만 보여요)';
-  const meKey = `${ME.name}|${ME.dept}`;
-  $('rankPeople').innerHTML = r.people.slice(0, 10).map((p, i) => `<li class="${`${p.name}|${p.dept || ''}` === meKey ? 'me' : ''}"><span class="n">${i + 1}</span><span>${esc(p.name)} <span class="d">${esc(p.dept || '')}</span></span><b>${p.score}점</b></li>`).join('') || '<li><span></span><span>아직 기록이 없어요</span><span></span></li>';
-  const mi = r.people.findIndex((p) => `${p.name}|${p.dept || ''}` === meKey);
-  if (mi >= 10) $('rankPeople').innerHTML += `<li class="me"><span class="n">${mi + 1}</span><span>${esc(ME.name)} <span class="d">${esc(ME.dept)}</span></span><b>${r.people[mi].score}점</b></li>`;
-  $('rankDepts').innerHTML = r.depts.slice(0, 10).map((d, i) => `<li class="${d.dept === (ME.dept || '(부서 없음)') ? 'me' : ''}"><span class="n">${i + 1}</span><span>${esc(d.dept)} <span class="d">${d.n}명 참여</span></span><b>${d.total}점</b></li>`).join('') || '<li><span></span><span>아직 기록이 없어요</span><span></span></li>';
+  const N = PatrolRank.norm, isMe = (p) => ME.name && N(p.name) === N(ME.name) && N(p.dept) === N(ME.dept);
+  const row = (rank, p, me) => `<li class="${me ? 'me' : ''}"><span class="n">${rank}</span><span>${esc(p.name)} <span class="d">${esc(p.dept || '')}</span></span><b>${p.score}점</b></li>`;
+  let html = r.people.map((p, i) => row(i + 1, p, isMe(p))).join('');
+  if (r.mine && r.myRank > r.people.length) html += row(r.myRank, r.mine, true);
+  $('rankPeople').innerHTML = html || '<li><span></span><span>아직 기록이 없어요</span><span></span></li>';
+  $('rankDepts').innerHTML = r.depts.slice(0, 10).map((d, i) => `<li class="${ME.name && N(d.dept) === N(ME.dept || '(부서 없음)') ? 'me' : ''}"><span class="n">${i + 1}</span><span>${esc(d.dept)} <span class="d">${d.n}명 참여</span></span><b>${d.total}점</b></li>`).join('') || '<li><span></span><span>아직 기록이 없어요</span><span></span></li>';
 }
 $('btnRankOnly').onclick = () => {
   $('ovStart').hidden = true; $('endTitle').textContent = '랭킹'; $('endScore').textContent = ''; $('endSub').textContent = ''; $('endList').innerHTML = '';
