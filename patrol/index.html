@@ -20,7 +20,9 @@ header h1{font:400 19px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1;white-sp
 #timer.low,#left.low{background:#fff;color:var(--red)}
 #stage{position:relative;line-height:0}
 #scene{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
-.p{cursor:pointer}
+#actors{position:absolute;inset:0;overflow:hidden;z-index:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.p{position:absolute;left:0;top:0;will-change:transform}.p svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.p .hit{pointer-events:all;cursor:pointer}
+#fk{position:absolute;left:0;top:0;will-change:transform;pointer-events:none;height:auto}
 .hint{padding:10px 16px;color:var(--mute);font-size:14px;text-align:center}
 .ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .ov[hidden]{display:none!important}
@@ -75,7 +77,7 @@ ul.viols li{background:light-dark(#fdf0f1,#33222a);border-left:4px solid var(--r
 
 <div id="app">
   <header><h1>오늘의 안전순찰</h1><span class="pill" id="left">위반 -</span><span class="pill" id="score">0점</span><span class="pill" id="timer">60초</span></header>
-  <div id="stage"><div id="warn" hidden>어딘가에서 사고가 날 것 같아요!</div><div id="flash" hidden></div><svg id="scene" viewBox="0 0 360 540" aria-label="공장 현장"></svg></div>
+  <div id="stage"><div id="warn" hidden>어딘가에서 사고가 날 것 같아요!</div><div id="flash" hidden></div><svg id="scene" viewBox="0 0 360 540" aria-label="공장 현장"></svg><div id="actors"></div></div>
   <div id="box"><span class="bx">보호구함</span><span id="boxItems"></span><button id="btnRefill">채우러 가기 −5초</button></div>
   <div class="hint">사람들이 움직여요. 위반자를 터치해서 적발하세요. 놓치면 사고가 나요!</div>
 </div>
@@ -206,7 +208,7 @@ const SCENES = [
     block: (x, y) => x > 262 && y > 330,
     spots: { hood: { x: 78, y: 202, lx: 75, ly: 72, z: 0, label: '흄후드', doing: '시약 희석 중' }, cab: { x: 196, y: 200, lx: 196, ly: 62, z: 0, label: '시약장', doing: '시약 꺼내는 중' },
       furnace: { x: 292, y: 204, lx: 312, ly: 52, z: 0, label: '고온 전기로', doing: '도가니 꺼내는 중' } },
-    dest: { goggle: ['hood', 'furnace'], gown: ['cab', 'hood'], ext: ['cab', 'hood', 'furnace'] }, stock: ['goggle', 'gown'],
+    dest: { goggle: ['hood', 'furnace'], gown: ['cab'], ext: ['cab', 'hood', 'furnace'] }, stock: ['goggle', 'gown'],
     sprites: { normal: ['lab_m_ok', 'lab_m_ok', 'lab_f_ok', 'lab_f_nonet', 'lab_m_gown_bottle', 'lab_f_gown_bottle'], viol: { goggle: 'lab_m_nogoggle', gown: 'lab_m_nogown_bottle' }, ext: ['lab_ext'], lead: ['lab_m_ok', 'lab_f_ok'] },
     rules: { goggle: '실험실에서는 항상 보안경을 써요. 튀는 시약에서 눈을 지켜줘요.', gown: '산·알칼리 시약을 다룰 때는 내화학 가운을 입어요. 튄 시약이 몸에 닿는 걸 막아줘요.' },
     acc: { goggle: '시약을 다루다 튄 방울이 눈에 들어갔어요.',
@@ -262,37 +264,63 @@ function newGame() {
   while (people.length < total) { const z = zoneFor(); const [x, y] = freeSpot(z, people); add({ sp: pick(SPR().normal), x, y, zone: z, walk: Math.random() < 0.75 }); }
   people.forEach((p, i) => { p.id = i; });
   // 사고 시각(경과 초): 통행로는 지게차가 결정
-  let t = rnd(6, 10) - (LV - 1) * 0.8;
-  shuffle(people.filter((p) => p.viol && p.viol !== 'lane')).forEach((p) => { if (p.viol === 'drain') p.accAt = t + 8; else { p.goAt = t; p.dest = p.dest0; } t += Math.max(4, rnd(7, 10) - (LV - 1) * 0.8); });
-  const fk = { x: 372, go: people.some((p) => p.lane) ? rnd(14, 30) : rnd(3, 8), speed: FKS() };
+  let t = Math.max(1.5, rnd(2.5, 4.5) - (LV - 1) * 0.4);
+  shuffle(people.filter((p) => p.viol && p.viol !== 'lane')).forEach((p) => { if (p.viol === 'drain') p.accAt = t + 6; else { p.goAt = t; p.dest = p.dest0; } t += Math.max(3, rnd(4, 6) - (LV - 1) * 0.4); });
+  const fk = { x: 372, go: people.some((p) => p.lane) ? rnd(8, 16) : rnd(3, 8), speed: FKS() };
   const events = [];
-  if (people.some((p) => p.escorted) && Math.random() < 0.65) events.push({ type: 'leave', at: rnd(10, 26) });
-  if (LV >= 2 || Math.random() < 0.4) events.push({ type: 'sudden', at: rnd(12, 28) });
-  if (LV >= 4) events.push({ type: 'sudden', at: rnd(30, 42) });
+  if (people.some((p) => p.escorted) && Math.random() < 0.65) events.push({ type: 'leave', at: rnd(6, 16) });
+  if (LV >= 2 || Math.random() < 0.4) events.push({ type: 'sudden', at: rnd(8, 18) });
+  if (LV >= 4) events.push({ type: 'sudden', at: rnd(20, 32) });
   const stock = {}; (SC.stock || []).forEach((k) => { stock[k] = LV <= 2 ? 2 : 1; });
   G = { people, fk, score: 0, time: 60, el: 0, wrong: 0, found: 0, acc: 0, over: false, paused: true, total: viols.length + extra, events, stock, sudden: 0, left: 0 };
   build(); hud(); renderBox();
 }
 
 // ---------- 그리기 ----------
-let layer, fkEl;
+let fkEl, SCALE = 1;
+// 사람마다 작은 SVG 를 따로 두고 CSS transform 으로 옮겨요 → 배경은 다시 그리지 않아 휴대폰에서 부드러워요
+function sizeP(p) {
+  const Hh = p.h + 56;
+  p.el.style.width = `${160 * SCALE}px`; p.el.style.height = `${Hh * SCALE}px`;
+  p.svg.setAttribute('viewBox', `-80 ${-p.h - 46} 160 ${Hh}`); p.oy = -p.h - 46; p.tf = '';
+}
+function measure() {
+  SCALE = $('stage').clientWidth / 360;
+  if (G) G.people.forEach((p) => p.el && sizeP(p));
+  if (fkEl) { fkEl.style.width = `${FL_W * SCALE}px`; fkEl.dataset.tf = ''; }
+  if (G) place();
+}
+new ResizeObserver(measure).observe($('stage'));
 function build() {
-  order = '';
   $('scene').innerHTML = `<image href="img/${SC.bg}.webp" x="0" y="0" width="360" height="540" ${SC.flip ? 'transform="translate(360 0) scale(-1 1)"' : ''}/>
-    ${SC.lane ? `<g fill="#f4f4f4" opacity=".92">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${CROSS_X - 20}" y="${301 + i * 9}" width="40" height="5" rx="1"/>`).join('')}</g><text x="150" y="331" font-size="14" text-anchor="middle" fill="#f5c518" font-family="Black Han Sans" letter-spacing="2">지게차 통행로</text>
-    <image id="fk" href="img/forklift.webp" x="0" y="${FL_Y}" width="${FL_W}" height="64"/>` : ''}
+    ${SC.lane ? `<g fill="#f4f4f4" opacity=".92">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${CROSS_X - 20}" y="${301 + i * 9}" width="40" height="5" rx="1"/>`).join('')}</g><text x="150" y="331" font-size="14" text-anchor="middle" fill="#f5c518" font-family="Black Han Sans" letter-spacing="2">지게차 통행로</text>` : ''}
     ${SC.drain ? `<g transform="translate(340 470)"><rect x="-19" y="-10" width="38" height="16" rx="3" fill="#2f6fb2"/><text y="2" font-size="10" text-anchor="middle" fill="#fff" font-family="Noto Sans KR" font-weight="700">우수로</text></g>` : ''}
-    ${Object.values(SPOTS).map((S) => `<g transform="translate(${S.lx} ${S.ly})" opacity=".92"><rect x="${-S.label.length * 5 - 8}" y="-9" width="${S.label.length * 10 + 16}" height="14" rx="7" fill="rgba(20,24,28,.72)"/><text y="2" font-size="9" text-anchor="middle" fill="#ffd84d" font-family="Noto Sans KR" font-weight="700">${S.label}</text></g>`).join('')}
-    <g id="layer"></g>`;
-  layer = $('layer'); fkEl = $('fk');
+    ${Object.values(SPOTS).map((S) => `<g transform="translate(${S.lx} ${S.ly})" opacity=".92"><rect x="${-S.label.length * 5 - 8}" y="-9" width="${S.label.length * 10 + 16}" height="14" rx="7" fill="rgba(20,24,28,.72)"/><text y="2" font-size="9" text-anchor="middle" fill="#ffd84d" font-family="Noto Sans KR" font-weight="700">${S.label}</text></g>`).join('')}`;
+  const A = $('actors');
+  A.innerHTML = SC.lane ? '<img id="fk" src="img/forklift.webp" alt="">' : '';
+  fkEl = $('fk'); SCALE = $('stage').clientWidth / 360 || SCALE;
+  if (fkEl) fkEl.style.width = `${FL_W * SCALE}px`;
   G.people.forEach((p) => {
     const [w0, h0, ax] = SP[p.sp]; p.w = w0 * K; p.h = h0 * K;
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'p'); g.dataset.id = p.id;
-    g.innerHTML = `<ellipse cx="0" cy="-1" rx="${p.w * 0.42}" ry="3.5" fill="rgba(0,0,0,.18)"/><g class="body"><image href="${src(p.sp)}" x="${-p.w * ax}" y="${-p.h}" width="${p.w}" height="${p.h}"/>${isExt(p.sp) ? `<g transform="translate(0 ${(-p.h * 0.39).toFixed(1)})"><rect x="-16" y="-6" width="32" height="11.5" rx="3" fill="#fff" stroke="#333" stroke-width=".8"/><text y="2.8" font-size="7.6" font-weight="900" text-anchor="middle" fill="#c62828" font-family="Noto Sans KR">외부업체</text></g>` : ''}</g><g class="mk"></g><g class="bb"></g><rect x="${-p.w / 2 - 5}" y="${-p.h - 5}" width="${p.w + 10}" height="${p.h + 10}" fill="transparent"/>`;
-    p.el = g; p.body = g.querySelector('.body'); p.mk = g.querySelector('.mk'); p.bb = g.querySelector('.bb');
-    layer.appendChild(g); mark(p);
+    const d = document.createElement('div'); d.className = 'p'; d.dataset.id = p.id;
+    d.innerHTML = `<svg xmlns="${NS}"><ellipse cx="0" cy="-1" rx="${p.w * 0.42}" ry="3.5" fill="rgba(0,0,0,.18)"/><g class="body">${bodySVG(p.sp)}</g><g class="mk"></g><g class="bb"></g><rect class="hit" x="${-p.w / 2 - 5}" y="${-p.h - 5}" width="${p.w + 10}" height="${p.h + 10}" fill="transparent"/></svg>`;
+    p.el = d; p.svg = d.firstChild; p.body = d.querySelector('.body'); p.mk = d.querySelector('.mk'); p.bb = d.querySelector('.bb'); p.hitR = d.querySelector('.hit');
+    A.appendChild(d); sizeP(p); mark(p);
   });
   place();
+}
+function bodySVG(sp) {
+  const [w0, h0, ax] = SP[sp], w = w0 * K, h = h0 * K;
+  return `<image href="${src(sp)}" x="${-w * ax}" y="${-h}" width="${w}" height="${h}"/>${isExt(sp) ? `<g transform="translate(0 ${(-h * 0.39).toFixed(1)})"><rect x="-16" y="-6" width="32" height="11.5" rx="3" fill="#fff" stroke="#333" stroke-width=".8"/><text y="2.8" font-size="7.6" font-weight="900" text-anchor="middle" fill="#c62828" font-family="Noto Sans KR">외부업체</text></g>` : ''}`;
+}
+function place() {
+  G.people.forEach((p) => {
+    const bob = p.moving ? -Math.abs(Math.sin(p.ph * 2)) * 2.2 : 0;
+    const t = `translate3d(${((p.x - 80) * SCALE).toFixed(1)}px,${((p.y + bob + p.oy) * SCALE).toFixed(1)}px,0)`;
+    if (t !== p.tf) { p.el.style.transform = t; p.tf = t; }
+    const z = Math.round(p.y); if (z !== p.z) { p.el.style.zIndex = z; p.z = z; }   // 아래쪽 사람이 앞에 보이게
+  });
+  if (fkEl) { const t = `translate3d(${(G.fk.x * SCALE).toFixed(1)}px,${(FL_Y * SCALE).toFixed(1)}px,0)`; if (t !== fkEl.dataset.tf) { fkEl.style.transform = t; fkEl.dataset.tf = t; fkEl.style.zIndex = FL_Y + 60; } }
 }
 function bubble(p, t) {
   if (!p.bb) return;
@@ -310,24 +338,13 @@ function mark(p) {
     : G.over && p.viol ? `<ellipse cx="0" cy="${cy}" rx="27" ry="${h / 2 + 6}" fill="none" stroke="#ffbf00" stroke-width="3.5" stroke-dasharray="7 5"/>` : '';
   p.body.setAttribute('transform', p.state === 'acc' ? 'rotate(-78)' : '');
 }
-let order = '';
-function place() {
-  const sorted = G.people.slice().sort((a, b) => a.y - b.y);
-  const key = sorted.map((p) => p.id).join(',');
-  sorted.forEach((p) => {
-    const bob = p.moving ? -Math.abs(Math.sin(p.ph * 2)) * 2.2 : 0;
-    p.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + bob).toFixed(1)})`);
-  });
-  // 겹침 순서가 바뀔 때만 다시 쌓기 (매번 쌓으면 누르는 중에 터치가 취소됨)
-  if (key !== order) { order = key; sorted.forEach((p) => layer.appendChild(p.el)); }
-  if (fkEl) fkEl.setAttribute('x', G.fk.x.toFixed(1));
-}
+const setT = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 function hud() {
-  $('score').textContent = `${G.score}점`;
-  $('timer').textContent = `${Math.ceil(G.time)}초`;
+  setT('score', `${G.score}점`);
+  setT('timer', `${Math.ceil(G.time)}초`);
   $('timer').classList.toggle('low', G.time <= 10);
   const nFix = G.people.filter((p) => p.viol && p.state === 'hit' && !p.fixedOk).length;
-  $('left').textContent = `위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}${nFix ? ` · 조치 ${nFix}` : ''} · 실수 ${misses()}/${MAX_MISS}`;
+  setT('left', `위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}${nFix ? ` · 조치 ${nFix}` : ''} · 실수 ${misses()}/${MAX_MISS}`);
   $('left').classList.toggle('low', misses() >= MAX_MISS - 1);
 }
 
@@ -339,7 +356,7 @@ function move(p, dt) {
   else if (p.lane && p.state !== 'hit') { if (Math.abs(p.x - p.tx) < 1) p.tx = p.x < 110 ? rnd(140, 200) : rnd(20, 80); p.ty = LANE_Y; }
   else if (p.lane && p.state === 'hit') { p.ty = 280; }
   else if (p.dest && p.state === null && G.el >= p.goAt) {
-    const S = SPOTS[p.dest]; p.tx = S.x; p.ty = S.y; p.speed = 20 * SPD();
+    const S = SPOTS[p.dest]; p.tx = S.x; p.ty = S.y; p.speed = 30 * SPD();
     if (!p.going) { p.going = true; G.people.forEach((q) => { if (q.visit === p.dest) { bubble(q, ''); q.visit = null; q.arrive = false; [q.tx, q.ty] = spot(q.zone); q.wait = rnd(1, 2); } }); }
     if (!p.workUntil && Math.hypot(p.x - S.x, p.y - S.y) < 1) { p.workUntil = G.el + WORK(); bubble(p, DOING(p.dest)); }
   }
@@ -402,7 +419,7 @@ function accident(p) {
 
 // ---------- 조작 ----------
 let sel = null;
-$('scene').addEventListener('pointerdown', (e) => {
+$('actors').addEventListener('pointerdown', (e) => {
   const g = e.target.closest('.p'); if (!g || G.over || G.paused) return;
   const p = G.people[+g.dataset.id];
   if (p.state === 'hit' && !p.fixedOk) { G.paused = true; openFix(p); return; }
@@ -491,8 +508,10 @@ function openFix(p) {
 }
 $('fixOpts').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; b.classList.toggle('on'); $('btnFix').disabled = !$('fixOpts').querySelector('.chip.on'); });
 function setSprite(p, sp) {
-  p.sp = sp; const [w0, h0, ax] = SP[sp]; p.w = w0 * K; p.h = h0 * K;
-  p.body.innerHTML = `<image href="${src(sp)}" x="${-p.w * ax}" y="${-p.h}" width="${p.w}" height="${p.h}"/>${isExt(sp) ? `<g transform="translate(0 ${(-p.h * 0.39).toFixed(1)})"><rect x="-16" y="-6" width="32" height="11.5" rx="3" fill="#fff" stroke="#333" stroke-width=".8"/><text y="2.8" font-size="7.6" font-weight="900" text-anchor="middle" fill="#c62828" font-family="Noto Sans KR">외부업체</text></g>` : ''}`;
+  p.sp = sp; const [w0, h0] = SP[sp]; p.w = w0 * K; p.h = h0 * K;
+  p.body.innerHTML = bodySVG(sp);
+  p.hitR.setAttribute('x', -p.w / 2 - 5); p.hitR.setAttribute('y', -p.h - 5); p.hitR.setAttribute('width', p.w + 10); p.hitR.setAttribute('height', p.h + 10);
+  sizeP(p); place();
 }
 function fixedSprite(p) {
   const v = p.viols;
@@ -549,19 +568,19 @@ function pace() {
   const cand = live.map((p) => ({ p, t: p.lane ? G.el + G.fk.go : p.goAt ?? p.accAt })).sort((x, y) => x.t - y.t)[0];
   if (cand) {
     const p = cand.p;
-    if (p.lane) G.fk.go = Math.min(G.fk.go, rnd(2, 4));
-    else if (p.goAt != null) p.goAt = Math.min(p.goAt, G.el + rnd(2, 4));
+    if (p.lane) G.fk.go = Math.min(G.fk.go, rnd(1, 2.5));
+    else if (p.goAt != null) p.goAt = Math.min(p.goAt, G.el + rnd(1, 2.5));
     else p.accAt = Math.min(p.accAt, G.el + rnd(6, 8));
     return;
   }
   const ev = G.events.filter((e) => !e.done).sort((x, y) => x.at - y.at)[0];
-  if (ev) ev.at = Math.min(ev.at, G.el + rnd(2, 4));
+  if (ev) ev.at = Math.min(ev.at, G.el + rnd(1, 2.5));
 }
 function checkEnd() { if (!G.over && !G.events.some((e) => !e.done) && !G.people.some((p) => p.viol && !p.fixedOk && p.state !== 'acc')) endGame(true); }
 // 위반이 된 사람이 위험 지점으로 가게 하기
 function sendToDanger(p, v) {
   const ds = (DEST[v] || []).filter((k) => ZONES[SPOTS[k].z] === p.zone && !G.people.some((q) => q !== p && q.dest === k && q.state === null));
-  if (ds.length) { p.dest = pick(ds); p.goAt = G.el + rnd(4, 7); p.going = false; p.workUntil = null; }
+  if (ds.length) { p.dest = pick(ds); p.goAt = G.el + rnd(2, 4); p.going = false; p.workUntil = null; }
   else p.accAt = G.el + rnd(10, 14);
 }
 const SUDDEN = { m_ok: { goggle: 'm_nogoggle', helmet: 'm_nohelmet', strap: 'm_strap' }, f_ok: { hairnet: 'f_nonet' }, lab_m_ok: { goggle: 'lab_m_nogoggle' } };
