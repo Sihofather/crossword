@@ -13,3 +13,18 @@
 - 단계(1~5): 무사고로 다 잡으면 올라가고, 사고 2건 이상이면 내려감.
 - 돌발: 순간 위반(보호구를 벗음), 동행자 이탈(외부업체 혼자 됨).
 - 보호구함: 조치에 쓰는 보호구 재고가 있고, 채우러 가면 5초가 지나감.
+
+## 랭킹 (Firebase)
+- 시작할 때 이름·부서를 직접 입력. 점수는 Firestore `patrol_scores` 컬렉션에 저장 (`rank.js`).
+- 개인 랭킹: 같은 이름+부서는 최고 기록 하나만. 부서 랭킹: 부서원 최고점 합계.
+- `tv.html` — 식당 TV용 랭킹 화면 (16:9, 20초마다 자동 갱신, 참여 QR).
+- Firebase에 연결이 안 되는 곳(미리보기 링크 등)에서는 그 기기에만 저장돼요.
+
+## Firebase에 배포하기 (safety-ox-run을 배포했던 PC에서)
+1. Firebase 프로젝트 폴더의 호스팅 폴더(`firebase.json`의 `"public"`에 적힌 폴더, 보통 `public`) 안에
+   이 `patrol` 폴더를 통째로 복사 → `public/patrol/`
+2. 프로젝트 폴더의 `firestore.rules`에 `firestore.rules.patrol`의 블록을 붙여 넣기
+3. 실행: `firebase deploy --only hosting,firestore:rules`
+4. 주소
+   - 게임: https://safety-ox-run.web.app/patrol/
+   - 식당 TV: https://safety-ox-run.web.app/patrol/tv.html

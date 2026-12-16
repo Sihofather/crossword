@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안전순찰 랭킹</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#14171a;color:#eef0f2;font:2vw/1.35 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+.top{display:flex;align-items:center;gap:2vw;background:#d7263d;padding:1.4vw 3vw}
+.top h1{font:400 3.6vw/1 "Black Han Sans",sans-serif;flex:1}
+.top .st{font-size:1.4vw;opacity:.9}
+main{display:grid;grid-template-columns:1.15fr 1fr 18vw;gap:2.4vw;padding:2.2vw 3vw;height:calc(100% - 7vw)}
+h2{font:900 1.8vw "Noto Sans KR",sans-serif;color:#ffd84d;margin-bottom:1vw}
+.dept{display:grid;gap:.9vw}
+.row{display:grid;grid-template-columns:2.4vw 11vw 1fr 7vw;align-items:center;gap:1vw;font-size:1.6vw}
+.row .n{font:400 2.2vw "Black Han Sans",sans-serif;color:#ffd84d}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bar{height:2.2vw;border-radius:.6vw;background:#2a3036;overflow:hidden}.bar i{display:block;height:100%;background:#d7263d;border-radius:.6vw}
+.row .v{text-align:right;font-weight:900}
+.row .c{display:block;font-size:1.05vw;color:#a3abb3;font-weight:400}
+ol{list-style:none;padding:0;display:grid;gap:.6vw}
+ol li{display:grid;grid-template-columns:2.4vw 1fr auto;gap:1vw;align-items:center;background:#22272c;border-radius:.8vw;padding:.7vw 1.2vw;font-size:1.5vw}
+ol li .n{font:400 2vw "Black Han Sans",sans-serif;color:#ffd84d}
+ol li .d{color:#a3abb3;font-size:1.1vw;margin-left:.6vw}
+ol li b{font-size:1.7vw}
+ol li:first-child{background:#3a2a10}
+.join{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vw;background:#fff;color:#14171a;border-radius:1.4vw;padding:1.6vw;text-align:center}
+.join b{font:400 2.2vw "Black Han Sans",sans-serif;color:#d7263d}
+#qr img,#qr canvas{width:13vw!important;height:13vw!important}
+.join small{font-size:1vw;word-break:break-all;color:#444}
+.empty{color:#a3abb3;font-size:1.5vw}
+</style>
+</head>
+<body>
+<div class="top"><h1>12월 안전순찰 랭킹</h1><span class="st" id="st">불러오는 중…</span></div>
+<main>
+  <section><h2>부서 순위 <span style="color:#a3abb3;font-weight:400;font-size:1.2vw">부서원 최고점 합계</span></h2><div class="dept" id="dept"></div></section>
+  <section><h2>개인 TOP 10</h2><ol id="people"></ol></section>
+  <section class="join"><b>지금 참여!</b><div id="qr"></div><div>휴대폰으로 찍고<br>순찰 시작</div><small id="url"></small></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="rank.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const game = new URL('./', location.href).href;   // 같은 폴더의 게임(index.html)
+  $('url').textContent = game;
+  try { new QRCode($('qr'), { text: game, width: 256, height: 256 }); } catch (e) { $('qr').textContent = ''; }
+  async function draw() {
+    const r = await PatrolRank.load();
+    const max = Math.max(1, ...r.depts.map((d) => d.total));
+    $('dept').innerHTML = r.depts.slice(0, 8).map((d, i) => `<div class="row"><span class="n">${i + 1}</span><span class="nm">${esc(d.dept)}<span class="c">${d.n}명 참여</span></span><span class="bar"><i style="width:${(d.total / max * 100).toFixed(1)}%"></i></span><span class="v">${d.total}점</span></div>`).join('') || '<p class="empty">아직 기록이 없어요. 첫 순찰자가 되어 보세요!</p>';
+    $('people').innerHTML = r.people.slice(0, 10).map((p, i) => `<li><span class="n">${i + 1}</span><span>${esc(p.name)}<span class="d">${esc(p.dept || '')}</span></span><b>${p.score}점</b></li>`).join('') || '<li><span></span><span class="empty">아직 기록이 없어요</span><span></span></li>';
+    const t = new Date();
+    $('st').textContent = (r.mode === 'server' ? '' : '서버 미연결 · ') + `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 갱신 · 참여 ${r.people.length}명`;
+  }
+  draw(); setInterval(draw, 20000);
+}
+</script>
+</body>
+</html>
