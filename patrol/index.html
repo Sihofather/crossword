@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR"
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--red);color:#fff;position:sticky;top:0;z-index:5;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 header h1{font:400 20px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1}
 .pill{background:rgba(0,0,0,.22);border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
-#timer.low{background:#fff;color:var(--red)}
+#timer.low,#left.low{background:#fff;color:var(--red)}
 #stage{position:relative;line-height:0}
 #scene{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
 .p{cursor:pointer}
@@ -82,7 +82,7 @@ ul.viols li{background:light-dark(#fdf0f1,#33222a);border-left:4px solid var(--r
 <div class="ov center" id="ovStart">
   <div class="sheet">
     <h2>오늘의 안전순찰</h2>
-    <p>당신은 오늘의 순찰자예요. 현장에 <b>규정을 어긴 사람</b>이 2~4명 숨어 있어요. 60초 안에 모두 적발하세요. 위반이 <b>두 개</b>인 사람도 있어요. <b>늦게 잡거나 그냥 통과시키면 사고가 나요.</b></p>
+    <p>당신은 오늘의 순찰자예요. 현장에 <b>규정을 어긴 사람</b>이 2~4명 숨어 있어요. 60초 안에 모두 적발하세요. <b>실수(정상인 사람 적발·사고)가 3번이면 바로 끝나요.</b> 위반이 <b>두 개</b>인 사람도 있어요. <b>늦게 잡거나 그냥 통과시키면 사고가 나요.</b></p>
     <p class="sub">우리 직원: 네이비 작업복 · 노란 안전모 · 검은 안전화<br>실험실: 안전모 없이 흰 안전화 (머리망은 필요 없음)</p>
     <p class="rh" style="margin:12px 0 6px">찾아야 할 위반 8가지</p>
     <ul class="viols" id="ruleList"></ul>
@@ -215,6 +215,8 @@ const SCENES = [
 let SC = SCENES[0], ZONES, SPOTS, DEST, sceneIdx = -1;
 // 단계: 무사고로 다 잡으면 올라가고, 사고 2건 이상이면 내려감
 let LV = 1;
+const MAX_MISS = 3;   // 실수(정상인 적발·사고)가 이만큼 쌓이면 바로 종료
+const misses = () => G.wrong + G.acc;
 const SPD = () => 1 + 0.12 * (LV - 1), WORK = () => Math.max(2.5, 4 - 0.35 * (LV - 1)), FKS = () => 48 + 6 * (LV - 1);
 function setScene() { sceneIdx = sceneIdx < 0 ? R(SCENES.length) : (sceneIdx + 1 + R(SCENES.length - 1)) % SCENES.length; SC = SCENES[sceneIdx]; ZONES = SC.zones; SPOTS = SC.spots; DEST = SC.dest; document.querySelector('header h1').textContent = `${SC.name} 순찰 · ${LV}단계`; }
 const ACC = (v) => SC.acc[v] || RULES[v].acc;
@@ -324,7 +326,8 @@ function hud() {
   $('timer').textContent = `${Math.ceil(G.time)}초`;
   $('timer').classList.toggle('low', G.time <= 10);
   const nFix = G.people.filter((p) => p.viol && p.state === 'hit' && !p.fixedOk).length;
-  $('left').textContent = `남은 위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}${nFix ? ` · 조치 ${nFix}` : ''}`;
+  $('left').textContent = `위반 ${G.people.filter((p) => p.viol && p.state !== 'hit' && p.state !== 'acc').length}${nFix ? ` · 조치 ${nFix}` : ''} · 실수 ${misses()}/${MAX_MISS}`;
+  $('left').classList.toggle('low', misses() >= MAX_MISS - 1);
 }
 
 // ---------- 움직임 ----------
@@ -454,7 +457,7 @@ $('btnPass').onclick = () => {
   else mark(p);
   G.paused = false;
 };
-$('btnFb').onclick = () => { $('ovFb').hidden = true; if (afterFb) { const f = afterFb; afterFb = null; f(); return; } G.paused = false; if (!G.fk.speed) G.fk.speed = FKS(); checkEnd(); };
+$('btnFb').onclick = () => { $('ovFb').hidden = true; if (afterFb) { const f = afterFb; afterFb = null; f(); return; } if (!G.over && misses() >= MAX_MISS) { endGame(false); return; } G.paused = false; if (!G.fk.speed) G.fk.speed = FKS(); checkEnd(); };
 // ---------- 조치 ----------
 const FIX = {
   hat: { t: '안전모 씌워 주기', for: ['helmet'] }, strap: { t: '턱끈 바르게 매 주기', for: ['strap'] }, goggle: { t: '보안경 씌워 주기', for: ['goggle'] },
@@ -582,7 +585,7 @@ function endGame(cleared) {
   const bonus = cleared && !G.acc ? Math.ceil(G.time) : 0;
   const lv0 = LV; if (cleared && !G.acc && LV < 5) LV++; else if (G.acc >= 2 && LV > 1) LV--;
   G.score += bonus; G.people.forEach(mark); hud();
-  $('endTitle').textContent = (G.acc === 0 && cleared ? '무사고 순찰 완료!' : G.acc ? `사고 ${G.acc}건 발생` : '순찰 종료') + (LV > lv0 ? ` → ${LV}단계로!` : LV < lv0 ? ` → ${LV}단계로 내려가요` : '');
+  $('endTitle').textContent = (misses() >= MAX_MISS && !cleared ? `실수 ${MAX_MISS}번! 순찰 중단` : G.acc === 0 && cleared ? '무사고 순찰 완료!' : G.time <= 0 ? '시간 종료' : G.acc ? `사고 ${G.acc}건 발생` : '순찰 종료') + (LV > lv0 ? ` → ${LV}단계로!` : LV < lv0 ? ` → ${LV}단계로 내려가요` : '');
   $('endScore').textContent = `${G.score}점`;
   $('endSub').textContent = `적발 ${G.found}/${G.total} · 사고 ${G.acc} · 잘못 적발 ${G.wrong} · 이유 틀림 ${G.reasonMiss || 0} · 조치 틀림 ${G.fixMiss || 0}${G.sudden || G.left ? ` · 돌발 ${G.sudden + G.left}건` : ''}${bonus ? ` · 시간 보너스 +${bonus}` : ''}`;
   const tag = (p) => p.fixedOk ? ['ok', '조치'] : p.state === 'hit' ? ['', '조치X'] : p.state === 'acc' ? ['', '사고'] : ['', '놓침'];
