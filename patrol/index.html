@@ -361,7 +361,11 @@ function move(p, dt) {
     if (!p.workUntil && Math.hypot(p.x - S.x, p.y - S.y) < 1) { p.workUntil = G.el + WORK(); bubble(p, DOING(p.dest)); }
   }
   else if (p.crosser) {
-    if (Math.hypot(p.x - p.tx, p.y - p.ty) < 1) { p.wait -= dt; if (p.wait <= 0) { p.cside = 1 - p.cside; p.tx = CROSS_X + rnd(-6, 6); p.ty = p.cside ? 420 : 282; p.wait = rnd(2, 4); } }
+    if (Math.hypot(p.x - p.tx, p.y - p.ty) < 1) { p.wait -= dt; if (p.wait <= 0) {
+      const f = G.fk, coming = SC.lane && f.go <= 0 && f.speed > 0 && f.x + FL_W > CROSS_X - 30 && f.x < CROSS_X + 150;   // 지게차가 다가오거나 지나가는 중
+      if (coming) { if (!p.checking) { p.checking = true; bubble(p, '지게차 확인 중'); } p.wait = 0.3; }
+      else { if (p.checking) { p.checking = false; bubble(p, ''); } p.cside = 1 - p.cside; p.tx = CROSS_X + rnd(-6, 6); p.ty = p.cside ? 420 : 282; p.wait = rnd(2, 4); }
+    } }
   }
   else if (p.walk) {
     if (Math.hypot(p.x - p.tx, p.y - p.ty) < 1) { p.wait -= dt; if (p.wait <= 0) {
@@ -396,7 +400,13 @@ function forklift(dt) {
   const f = G.fk;
   if (!SC.lane) return;
   if (f.go > 0) { f.go -= dt; return; }
-  f.x -= f.speed * dt;
+  // 통행로 위반자가 아닌 사람(횡단보도로 건너는 사람, 조치받고 나가는 사람)이 앞에 있으면 멈춰서 기다림
+  const nx = f.x - f.speed * dt;
+  const inLane = (p) => p.state !== 'acc' && p.y > 298 && p.y < 362;
+  const blocker = G.people.find((p) => inLane(p) && !(p.lane && !p.state) && p.x > nx - 16 && p.x < f.x + FL_W + 6);
+  if (blocker) { f.waiting = true; return; }
+  f.waiting = false;
+  f.x = nx;
   const lp = G.people.find((p) => p.lane && !p.state);
   if (lp && f.x < lp.x + 12 && f.x + FL_W > lp.x - 12) { f.speed = 0; accident(lp); return; }
   if (f.x < -FL_W - 10) { f.x = 372; f.go = rnd(6, 12); f.speed = FKS(); }
@@ -455,7 +465,7 @@ $('zOpts').addEventListener('click', (e) => {
 $('btnBack').onclick = () => { $('ovZoom').hidden = true; sel = null; G.paused = false; };
 function normalWhy(p) {
   if (p.escorted) return '외부업체 직원이지만 우리 직원과 함께 다니고 있어요. 동행하면 정상이에요.';
-  if (p.crosser) return '횡단보도로 통행로를 건너는 건 정상이에요. 통행로를 따라 걷는 게 위반이에요.';
+  if (p.crosser) return '횡단보도로, 지게차를 확인하고 건너는 건 정상이에요. 통행로를 따라 걷는 게 위반이에요.';
   if (p.drainIdle) return '우수로 옆에 서 있기만 한 건 위반이 아니에요. 폐수를 붓는 게 위반이에요.';
   if (p.sp === 'lab_f_nonet') return '실험실에서는 머리망이 필요 없어요. 보안경과 흰 안전화를 잘 갖췄어요.';
   const bits = SC.id === 'lab' ? ['보안경', '흰 안전화'] : ['안전모', '턱끈', '보안경'];
