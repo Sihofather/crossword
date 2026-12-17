@@ -21,7 +21,7 @@ header h1{font:400 19px/1.1 "Black Han Sans",sans-serif;margin:0;flex:1;white-sp
 #stage{position:relative;line-height:0}
 #scene{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
 #actors{position:absolute;inset:0;overflow:hidden;z-index:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.p{position:absolute;left:0;top:0;will-change:transform}.p svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.p .hit{pointer-events:all;cursor:pointer}
+.p{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}.p svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.p .hit{pointer-events:none}
 #fk{position:absolute;left:0;top:0;will-change:transform;pointer-events:none;height:auto}
 .hint{padding:10px 16px;color:var(--mute);font-size:14px;text-align:center}
 .ov{position:fixed;inset:0;background:rgba(10,12,14,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -419,9 +419,22 @@ function accident(p) {
 
 // ---------- 조작 ----------
 let sel = null;
+// 누른 자리에서 가장 가까운 사람 고르기 (화면 겹침과 상관없이 그림 위치로 계산)
+function pickAt(cx, cy) {
+  const r = $('actors').getBoundingClientRect(), sx = (cx - r.left) / SCALE, sy = (cy - r.top) / SCALE;
+  let best = null, bd = Infinity;
+  G.people.forEach((p) => {
+    if (p.state === 'acc') return;
+    const top = p.y - p.h, inX = Math.abs(sx - p.x) <= p.w / 2 + 6, inY = sy >= top - 6 && sy <= p.y + 6;
+    const d = Math.hypot(sx - p.x, (sy - (p.y - p.h / 2)) * 0.6);
+    const score = inX && inY ? d : d + 1000;   // 몸 위를 누른 사람을 먼저
+    if (score < bd) { bd = score; best = p; }
+  });
+  return bd < 1000 + 28 ? best : null;
+}
 $('actors').addEventListener('pointerdown', (e) => {
-  const g = e.target.closest('.p'); if (!g || G.over || G.paused) return;
-  const p = G.people[+g.dataset.id];
+  if (G.over || G.paused) return;
+  const p = pickAt(e.clientX, e.clientY); if (!p) return;
   if (p.state === 'hit' && !p.fixedOk) { G.paused = true; openFix(p); return; }
   if (p.state) return;
   sel = p; G.paused = true;
