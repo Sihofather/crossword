@@ -6,81 +6,84 @@
 <title>안전순찰 리그</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-/* 식당 TV(가로 16:9)용. 게임 소개 → 부서 순위 → 개인 순위를 돌아가며 보여줘요. 글자 크기는 화면 폭(vw)에 맞춰요. */
+/* 식당 TV(가로 16:9)용. 게임 소개 → 부서 순위 → 개인 순위를 돌아가며 보여줘요. 1920×1080 기준으로 그린 뒤 TV 크기에 맞춰 통째로 줄이거나 늘려요(16:9 고정). */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#14171a;color:#eef0f2;font:1.5vw/1.35 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:2vw;background:#d7263d;padding:1vw 2.6vw}
-.top h1{font:400 3.2vw/1 "Black Han Sans",sans-serif;white-space:nowrap}
-.top .season{font-size:1.2vw;opacity:.92;line-height:1.3}
-.top .dday{margin-left:auto;background:#fff;color:#d7263d;font:400 2.3vw/1 "Black Han Sans",sans-serif;padding:.55vw 1.3vw;border-radius:.8vw;white-space:nowrap}
-main{flex:1;display:grid;grid-template-columns:1fr 21vw;gap:2vw;padding:1.5vw 2.6vw 1vw;min-height:0}
+html{background:#000}
+body{margin:0;overflow:hidden;background:#000}
+#screen{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#14171a;color:#eef0f2;font:28.8px/1.35 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:38.4px;background:#d7263d;padding:19.2px 49.9px}
+.top h1{font:400 61.4px/1 "Black Han Sans",sans-serif;white-space:nowrap}
+.top .season{font-size:23px;opacity:.92;line-height:1.3}
+.top .dday{margin-left:auto;background:#fff;color:#d7263d;font:400 44.2px/1 "Black Han Sans",sans-serif;padding:10.6px 25px;border-radius:15.4px;white-space:nowrap}
+main{flex:1;display:grid;grid-template-columns:1fr 403.2px;gap:38.4px;padding:28.8px 49.9px 19.2px;min-height:0}
 .stage{position:relative;min-height:0}
 .slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;display:flex;flex-direction:column;min-height:0}
 .slide.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.slide{transition:none}}
-h2{font:400 2.3vw/1.1 "Black Han Sans",sans-serif;color:#ffd84d;margin-bottom:1vw;display:flex;align-items:baseline;gap:1.2vw}
-h2 small{font:400 1.1vw "Noto Sans KR",sans-serif;color:#a3abb3}
+h2{font:400 44.2px/1.1 "Black Han Sans",sans-serif;color:#ffd84d;margin-bottom:19.2px;display:flex;align-items:baseline;gap:23px}
+h2 small{font:400 21.1px "Noto Sans KR",sans-serif;color:#a3abb3}
 /* 소개 */
-.intro{display:grid;grid-template-columns:1fr auto;gap:2vw;flex:1;min-height:0}
-.phone{position:relative;height:100%;aspect-ratio:9/18;border:.7vw solid #000;border-radius:2.2vw;overflow:hidden;background:#000;box-shadow:0 0 0 .2vw #3a4148,0 1.5vw 3vw rgba(0,0,0,.5)}
-.phone iframe{width:100%;height:100%;border:0;display:block;pointer-events:none;background:#dfe2e5}
-.live{display:inline-block;background:#d7263d;color:#fff;font-size:1.1vw;font-weight:700;padding:.3vw 1vw;border-radius:2vw;margin-bottom:.8vw}.live b{color:#fff}
-.lead{font-size:1.55vw;line-height:1.5}
+.intro{display:grid;grid-template-columns:1fr auto;gap:38.4px;flex:1;min-height:0}
+.phone{position:relative;align-self:center;width:330px;height:688px;border:12px solid #000;border-radius:40px;overflow:hidden;background:#000;box-shadow:0 0 0 4px #3a4148,0 28px 56px rgba(0,0,0,.5)}
+.phone iframe{width:412px;height:894px;border:0;display:block;pointer-events:none;background:#dfe2e5;transform:scale(.7427);transform-origin:0 0}
+.live{display:inline-block;background:#d7263d;color:#fff;font-size:21.1px;font-weight:700;padding:5.8px 19.2px;border-radius:38.4px;margin-bottom:15.4px}.live b{color:#fff}
+.lead{font-size:29.8px;line-height:1.5}
 .lead b{color:#ffd84d}
-.steps{list-style:none;display:grid;gap:.7vw;margin-top:1.2vw}
-.steps li{display:flex;gap:1vw;align-items:center;background:#22272c;border-radius:.9vw;padding:.7vw 1vw;font-size:1.35vw}
-.steps li i{font-style:normal;flex:none;width:2.4vw;height:2.4vw;border-radius:50%;background:#d7263d;color:#fff;display:grid;place-items:center;font:400 1.4vw "Black Han Sans",sans-serif}
-.viols{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vw;align-content:start}
-.viols figure{background:#22272c;border-radius:.9vw;padding:.6vw .4vw .7vw;text-align:center;position:relative}
-.viols img{height:7.4vw;width:auto;display:block;margin:0 auto .4vw}
-.viols figcaption{font-size:.95vw;font-weight:900;line-height:1.25}
-.viols .tag{position:absolute;left:50%;top:45%;transform:translateX(-50%);background:#fff;color:#c62828;border:.12vw solid #333;border-radius:.3vw;font:900 .75vw "Noto Sans KR",sans-serif;padding:0 .3vw;white-space:nowrap}
-.viols .lane{position:absolute;left:.4vw;right:.4vw;top:6.6vw;height:1.3vw;background:#4b5258;border-top:.2vw solid #f5c518;border-bottom:.2vw solid #f5c518}
+.steps{list-style:none;display:grid;gap:13.4px;margin-top:23px}
+.steps li{display:flex;gap:19.2px;align-items:center;background:#22272c;border-radius:17.3px;padding:13.4px 19.2px;font-size:25.9px}
+.steps li i{font-style:normal;flex:none;width:46.1px;height:46.1px;border-radius:50%;background:#d7263d;color:#fff;display:grid;place-items:center;font:400 26.9px "Black Han Sans",sans-serif}
+.viols{display:grid;grid-template-columns:repeat(4,1fr);gap:15.4px;align-content:start}
+.viols figure{background:#22272c;border-radius:17.3px;padding:11.5px 7.7px 13.4px;text-align:center;position:relative}
+.viols img{height:142.1px;width:auto;display:block;margin:0 auto 7.7px}
+.viols figcaption{font-size:18.2px;font-weight:900;line-height:1.25}
+.viols .tag{position:absolute;left:50%;top:45%;transform:translateX(-50%);background:#fff;color:#c62828;border:2.3px solid #333;border-radius:5.8px;font:900 14.4px "Noto Sans KR",sans-serif;padding:0 5.8px;white-space:nowrap}
+.viols .lane{position:absolute;left:7.7px;right:7.7px;top:126.7px;height:25px;background:#4b5258;border-top:3.8px solid #f5c518;border-bottom:3.8px solid #f5c518}
 .viols figure.lanef img{position:relative;z-index:1}
-.notice{margin-top:1.1vw;background:#1d2a38;border-left:.45vw solid #2f6fb2;border-radius:.7vw;padding:.8vw 1.1vw;font-size:1.2vw;line-height:1.55}
-.notice b.t{color:#7fb6f0;margin-right:.6vw}
-.stagebar{display:flex;gap:.6vw;margin-top:1vw}
-.stagebar span{flex:1;background:#22272c;border-radius:.7vw;padding:.5vw .8vw;text-align:center;font-size:1.15vw}
-.stagebar b{display:block;font:400 1.7vw "Black Han Sans",sans-serif;color:#ffd84d}
+.notice{margin-top:21.1px;background:#1d2a38;border-left:8.6px solid #2f6fb2;border-radius:13.4px;padding:15.4px 21.1px;font-size:23px;line-height:1.55}
+.notice b.t{color:#7fb6f0;margin-right:11.5px}
+.stagebar{display:flex;gap:11.5px;margin-top:19.2px}
+.stagebar span{flex:1;background:#22272c;border-radius:13.4px;padding:9.6px 15.4px;text-align:center;font-size:22.1px}
+.stagebar b{display:block;font:400 32.6px "Black Han Sans",sans-serif;color:#ffd84d}
 /* 표 */
-table{width:100%;border-collapse:separate;border-spacing:0 .45vw;font-size:1.45vw}
-th{font-size:1vw;color:#a3abb3;font-weight:700;text-align:right;padding:0 1vw .2vw}
+table{width:100%;border-collapse:separate;border-spacing:0 8.6px;font-size:27.8px}
+th{font-size:19.2px;color:#a3abb3;font-weight:700;text-align:right;padding:0 19.2px 3.8px}
 th:nth-child(1),th:nth-child(2){text-align:left}
-td{background:#22272c;padding:.5vw 1vw;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td:first-child{border-radius:.7vw 0 0 .7vw;text-align:left;width:4.5vw}
-td:last-child{border-radius:0 .7vw .7vw 0}
-td.rk{font:400 1.9vw/1 "Black Han Sans",sans-serif;color:#ffd84d}
-td.nm{text-align:left;font-weight:900;max-width:20vw;overflow:hidden;text-overflow:ellipsis}
-td.tot{font-weight:900;font-size:1.65vw}
-td.gap{color:#a3abb3;font-size:1.1vw}
-td .bar{display:block;height:.32vw;margin-top:.25vw;border-radius:.2vw;background:#d7263d}
+td{background:#22272c;padding:9.6px 19.2px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{border-radius:13.4px 0 0 13.4px;text-align:left;width:86.4px}
+td:last-child{border-radius:0 13.4px 13.4px 0}
+td.rk{font:400 36.5px/1 "Black Han Sans",sans-serif;color:#ffd84d}
+td.nm{text-align:left;font-weight:900;max-width:384px;overflow:hidden;text-overflow:ellipsis}
+td.tot{font-weight:900;font-size:31.7px}
+td.gap{color:#a3abb3;font-size:21.1px}
+td .bar{display:block;height:6.1px;margin-top:4.8px;border-radius:3.8px;background:#d7263d}
 tr.g1 td{background:#3a2d0c}tr.g2 td{background:#2d3238}tr.g3 td{background:#33261c}
 tr.g1 td.rk{color:#ffcf33}tr.g2 td.rk{color:#d7dde3}tr.g3 td.rk{color:#e0a070}
-.people{display:grid;grid-template-columns:1fr 1fr;gap:.5vw 1.6vw;grid-auto-flow:column;grid-template-rows:repeat(10,auto)}
-.people div{display:grid;grid-template-columns:3vw 1fr auto;gap:.8vw;align-items:center;background:#22272c;border-radius:.7vw;padding:.42vw 1vw;font-size:1.35vw}
-.people .n{font:400 1.7vw "Black Han Sans",sans-serif;color:#ffd84d}
-.people .d{color:#a3abb3;font-size:1vw;margin-left:.6vw}
-.people b{font-size:1.5vw;font-variant-numeric:tabular-nums}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:9.6px 30.7px;grid-auto-flow:column;grid-template-rows:repeat(10,auto)}
+.people div{display:grid;grid-template-columns:57.6px 1fr auto;gap:15.4px;align-items:center;background:#22272c;border-radius:13.4px;padding:8.1px 19.2px;font-size:25.9px}
+.people .n{font:400 32.6px "Black Han Sans",sans-serif;color:#ffd84d}
+.people .d{color:#a3abb3;font-size:19.2px;margin-left:11.5px}
+.people b{font-size:28.8px;font-variant-numeric:tabular-nums}
 .people div.g1{background:#3a2d0c}.people div.g2{background:#2d3238}.people div.g3{background:#33261c}
-.empty{color:#a3abb3;font-size:1.4vw;padding:2vw 0}
+.empty{color:#a3abb3;font-size:26.9px;padding:38.4px 0}
 /* 오른쪽: 늘 보이는 참여 QR */
-aside{display:flex;flex-direction:column;gap:1vw}
-.join{background:#fff;color:#14171a;border-radius:1.2vw;padding:1.2vw;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.6vw}
-.join b{font:400 2vw/1 "Black Han Sans",sans-serif;color:#d7263d}
-#qr svg{width:15vw;height:15vw;display:block}
-.join p{font-size:1.05vw;line-height:1.4}
-.join small{font-size:.8vw;color:#555;word-break:break-all}
-.dots{display:flex;gap:.6vw;justify-content:center}
-.dots span{width:2.6vw;height:.45vw;border-radius:.3vw;background:#3a4148}
+aside{display:flex;flex-direction:column;gap:19.2px}
+.join{background:#fff;color:#14171a;border-radius:23px;padding:23px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:11.5px}
+.join b{font:400 38.4px/1 "Black Han Sans",sans-serif;color:#d7263d}
+#qr svg{width:288px;height:288px;display:block}
+.join p{font-size:20.2px;line-height:1.4}
+.join small{font-size:15.4px;color:#555;word-break:break-all}
+.dots{display:flex;gap:11.5px;justify-content:center}
+.dots span{width:49.9px;height:8.6px;border-radius:5.8px;background:#3a4148}
 .dots span.on{background:#ffd84d}
-.mini{background:#1c2126;border-radius:1.2vw;padding:1vw 1.1vw;font-size:1.05vw;line-height:1.5;color:#c9d1d9}
+.mini{background:#1c2126;border-radius:23px;padding:19.2px 21.1px;font-size:20.2px;line-height:1.5;color:#c9d1d9}
 .mini b{color:#ffd84d}
-footer{padding:.6vw 2.6vw;background:#0e1113;color:#a3abb3;font-size:1.02vw;display:flex;gap:2vw;justify-content:space-between}
+footer{padding:11.5px 49.9px;background:#0e1113;color:#a3abb3;font-size:19.6px;display:flex;gap:38.4px;justify-content:space-between}
 footer b{color:#eef0f2}
 </style>
 </head>
 <body>
+<div id="screen">
 <div class="top">
   <h1>12월 안전순찰 리그</h1>
   <div class="season">부서 대항전 · 2026년 12월 31일까지<br><span id="st">불러오는 중…</span></div>
@@ -132,11 +135,15 @@ footer b{color:#eef0f2}
   </aside>
 </main>
 <footer><span>여러 번 참여 OK · 한 사람은 <b>최고 기록</b>만 반영</span><span>위반 8가지: 안전모·턱끈·보안경·내화학 가운·머리망·지게차 통행로·외부업체 단독·우수로 폐수</span></footer>
+</div>
 <script src="qrcode.js"></script>
 <script src="rank.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
+  // 1920×1080 화면을 TV 창 크기에 맞춰 가운데 정렬 (비율 유지)
+  function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); $('screen').style.transform = `translate(${(innerWidth - 1920 * k) / 2}px,${(innerHeight - 1080 * k) / 2}px) scale(${k})`; }
+  addEventListener('resize', fit); fit();
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // 참여 QR: 같은 폴더의 게임 주소
   const game = new URL('./', location.href).href;
