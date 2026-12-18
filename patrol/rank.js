@@ -26,7 +26,7 @@
         const app = await import(SDK + 'firebase-app.js');
         fs = await import(SDK + 'firebase-firestore.js');
         db = fs.getFirestore(app.initializeApp(CONFIG));
-      } catch (e) { console.warn('Firebase 연결 실패', e); db = null; }
+      } catch (e) { console.warn('Firebase 연결 실패', e); db = null; setTimeout(() => { ready = null; }, 15000); }   // 잠시 뒤 다시 시도
     })();
     return ready;
   }
@@ -54,7 +54,7 @@
     async save(rec) {
       await start();
       const name = String(rec.name).trim().slice(0, 12), dept = String(rec.dept || '').trim().slice(0, 16);
-      const score = Math.round(rec.score);
+      const score = Math.max(-300, Math.min(400, Math.round(rec.score)));   // 규칙이 허용하는 범위
       if (db) {
         try {
           const { doc, collection, addDoc, runTransaction, serverTimestamp } = fs;
@@ -104,13 +104,15 @@
       return { mode: 'local', people: s.people.slice(0, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
     },
     // TV용: 바뀐 것만 받아 오기 (읽기 횟수 절약)
-    async watch(onData) {
+    async watch(onData, opt = {}) {
+      const nP = opt.people || 10, nD = opt.depts || 10;
       await start();
-      if (!db) { const s = summarize(localList()); onData({ mode: 'local', people: s.people.slice(0, 10), depts: s.depts }); return; }
+      if (!db) { const s = summarize(localList()); onData({ mode: 'local', people: s.people.slice(0, nP), depts: s.depts.slice(0, nD) }); return false; }
       const { collection, query, orderBy, limit, onSnapshot } = fs;
       const cur = { mode: 'server', people: [], depts: [] };
-      onSnapshot(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(10)), (s) => { cur.people = s.docs.map((x) => x.data()); onData(cur); }, (e) => console.warn(e));
-      onSnapshot(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(10)), (s) => { cur.depts = s.docs.map((x) => x.data()); onData(cur); }, (e) => console.warn(e));
+      onSnapshot(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(nP)), (s) => { cur.mode = 'server'; cur.people = s.docs.map((x) => x.data()); onData(cur); }, (e) => { console.warn(e); cur.mode = 'error'; onData(cur); });
+      onSnapshot(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(nD)), (s) => { cur.mode = 'server'; cur.depts = s.docs.map((x) => x.data()); onData(cur); }, (e) => { console.warn(e); cur.mode = 'error'; onData(cur); });
+      return true;
     }
   };
 })();

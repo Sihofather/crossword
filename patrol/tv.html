@@ -3,62 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>안전순찰 랭킹</title>
+<title>안전순찰 리그</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0}
+/* 식당 TV(가로 16:9)용 리그표. 글자 크기는 화면 폭(vw)에 맞춰 커져요. */
+*{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#14171a;color:#eef0f2;font:2vw/1.35 "Noto Sans KR",system-ui,sans-serif;overflow:hidden}
-.top{display:flex;align-items:center;gap:2vw;background:#d7263d;padding:1.4vw 3vw}
-.top h1{font:400 3.6vw/1 "Black Han Sans",sans-serif;flex:1}
-.top .st{font-size:1.4vw;opacity:.9}
-main{display:grid;grid-template-columns:1.15fr 1fr 18vw;gap:2.4vw;padding:2.2vw 3vw;height:calc(100% - 7vw)}
-h2{font:900 1.8vw "Noto Sans KR",sans-serif;color:#ffd84d;margin-bottom:1vw}
-.dept{display:grid;gap:.9vw}
-.row{display:grid;grid-template-columns:2.4vw 11vw 1fr 7vw;align-items:center;gap:1vw;font-size:1.6vw}
-.row .n{font:400 2.2vw "Black Han Sans",sans-serif;color:#ffd84d}
-.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.bar{height:2.2vw;border-radius:.6vw;background:#2a3036;overflow:hidden}.bar i{display:block;height:100%;background:#d7263d;border-radius:.6vw}
-.row .v{text-align:right;font-weight:900}
-.row .c{display:block;font-size:1.05vw;color:#a3abb3;font-weight:400}
-ol{list-style:none;padding:0;display:grid;gap:.6vw}
-ol li{display:grid;grid-template-columns:2.4vw 1fr auto;gap:1vw;align-items:center;background:#22272c;border-radius:.8vw;padding:.7vw 1.2vw;font-size:1.5vw}
-ol li .n{font:400 2vw "Black Han Sans",sans-serif;color:#ffd84d}
-ol li .d{color:#a3abb3;font-size:1.1vw;margin-left:.6vw}
-ol li b{font-size:1.7vw}
-ol li:first-child{background:#3a2a10}
-.join{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vw;background:#fff;color:#14171a;border-radius:1.4vw;padding:1.6vw;text-align:center}
-.join b{font:400 2.2vw "Black Han Sans",sans-serif;color:#d7263d}
-#qr img,#qr canvas{width:13vw!important;height:13vw!important}
-.join small{font-size:1vw;word-break:break-all;color:#444}
-.empty{color:#a3abb3;font-size:1.5vw}
+body{background:#14171a;color:#eef0f2;font:1.5vw/1.35 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:2vw;background:#d7263d;padding:1.1vw 2.6vw}
+.top h1{font:400 3.4vw/1 "Black Han Sans",sans-serif;white-space:nowrap}
+.top .season{font-size:1.25vw;opacity:.92;line-height:1.3}
+.top .dday{margin-left:auto;background:#fff;color:#d7263d;font:400 2.4vw/1 "Black Han Sans",sans-serif;padding:.6vw 1.4vw;border-radius:.8vw;white-space:nowrap}
+main{flex:1;display:grid;grid-template-columns:1fr 24vw;gap:2vw;padding:1.6vw 2.6vw 1vw;min-height:0}
+h2{font:900 1.55vw "Noto Sans KR",sans-serif;color:#ffd84d;margin-bottom:.8vw;display:flex;align-items:baseline;gap:1vw}
+h2 small{font-weight:400;color:#a3abb3;font-size:1.05vw}
+/* 리그표 */
+table{width:100%;border-collapse:separate;border-spacing:0 .45vw;font-size:1.45vw}
+th{font-size:1vw;color:#a3abb3;font-weight:700;text-align:right;padding:0 1vw .2vw}
+th:nth-child(1),th:nth-child(2){text-align:left}
+td{background:#22272c;padding:.55vw 1vw;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{border-radius:.7vw 0 0 .7vw;text-align:left;width:4.5vw}
+td:last-child{border-radius:0 .7vw .7vw 0}
+td.rk{font:400 2vw/1 "Black Han Sans",sans-serif;color:#ffd84d}
+td.nm{text-align:left;font-weight:900;max-width:18vw;overflow:hidden;text-overflow:ellipsis}
+td.tot{font-weight:900;font-size:1.7vw}
+td.gap{color:#a3abb3;font-size:1.15vw}
+td .bar{display:block;height:.35vw;margin-top:.3vw;border-radius:.2vw;background:#d7263d}
+tr.g1 td{background:#3a2d0c}tr.g2 td{background:#2d3238}tr.g3 td{background:#33261c}
+tr.g1 td.rk{color:#ffcf33}tr.g2 td.rk{color:#d7dde3}tr.g3 td.rk{color:#e0a070}
+.empty{color:#a3abb3;font-size:1.4vw;padding:2vw 0}
+/* 오른쪽: 참여 QR + 개인 TOP */
+aside{display:flex;flex-direction:column;gap:1.2vw;min-height:0}
+.join{background:#fff;color:#14171a;border-radius:1.2vw;padding:1.3vw;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.7vw}
+.join b{font:400 2.1vw/1 "Black Han Sans",sans-serif;color:#d7263d}
+#qr svg{width:15vw;height:15vw;display:block}
+.join ol{list-style:none;text-align:left;font-size:1.05vw;display:grid;gap:.25vw;width:100%}
+.join ol li{display:flex;gap:.6vw;align-items:baseline}
+.join ol li i{font-style:normal;flex:none;width:1.5vw;height:1.5vw;border-radius:50%;background:#d7263d;color:#fff;font-weight:900;font-size:.95vw;display:grid;place-items:center}
+.join small{font-size:.85vw;color:#555;word-break:break-all}
+.top5{background:#1c2126;border-radius:1.2vw;padding:1vw 1.2vw;flex:1;min-height:0}
+.top5 ol{list-style:none;display:grid;gap:.4vw}
+.top5 li{display:grid;grid-template-columns:2vw 1fr auto;gap:.6vw;align-items:baseline;font-size:1.2vw}
+.top5 li .n{font:400 1.5vw "Black Han Sans",sans-serif;color:#ffd84d}
+.top5 li .d{color:#a3abb3;font-size:.9vw;margin-left:.4vw}
+footer{padding:.7vw 2.6vw;background:#0e1113;color:#a3abb3;font-size:1.05vw;display:flex;gap:2vw;justify-content:space-between}
+footer b{color:#eef0f2}
 </style>
 </head>
 <body>
-<div class="top"><h1>12월 안전순찰 랭킹</h1><span class="st" id="st">불러오는 중…</span></div>
+<div class="top">
+  <h1>12월 안전순찰 리그</h1>
+  <div class="season">부서 대항전 · 2026년 12월 31일까지<br><span id="st">불러오는 중…</span></div>
+  <div class="dday" id="dday"></div>
+</div>
 <main>
-  <section><h2>부서 순위 <span style="color:#a3abb3;font-weight:400;font-size:1.2vw">부서원 최고점 합계</span></h2><div class="dept" id="dept"></div></section>
-  <section><h2>개인 TOP 10</h2><ol id="people"></ol></section>
-  <section class="join"><b>지금 참여!</b><div id="qr"></div><div>휴대폰으로 찍고<br>순찰 시작</div><small id="url"></small></section>
+  <section>
+    <h2>부서 리그표 <small>부서 점수 = 부서원 각자의 최고점 합계</small></h2>
+    <table><thead><tr><th>순위</th><th>부서</th><th>참여</th><th>평균</th><th>총점</th><th>1위와 차이</th></tr></thead><tbody id="league"></tbody></table>
+    <p class="empty" id="empty" hidden>아직 기록이 없어요. 첫 순찰자가 되어 부서에 점수를 올려 보세요!</p>
+  </section>
+  <aside>
+    <div class="join">
+      <b>지금 참여!</b>
+      <div id="qr"></div>
+      <ol>
+        <li><i>1</i><span>휴대폰 카메라로 QR 찍기</span></li>
+        <li><i>2</i><span>이름·부서 적고 순찰 시작</span></li>
+        <li><i>3</i><span>위반자 적발·조치 → 부서 점수 UP</span></li>
+      </ol>
+      <small id="url"></small>
+    </div>
+    <div class="top5"><h2>개인 TOP 5</h2><ol id="people"></ol></div>
+  </aside>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<footer><span>많이 참여할수록 부서가 유리해요 · 한 사람은 <b>최고 기록</b>만 반영</span><span>위반 8가지: 안전모·턱끈·보안경·내화학 가운·머리망·지게차 통행로·외부업체 단독·우수로 폐수</span></footer>
+<script src="qrcode.js"></script>
 <script src="rank.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const game = new URL('./', location.href).href;   // 같은 폴더의 게임(index.html)
-  $('url').textContent = game;
-  try { new QRCode($('qr'), { text: game, width: 256, height: 256 }); } catch (e) { $('qr').textContent = ''; }
-  function draw(r) {
-    const max = Math.max(1, ...r.depts.map((d) => d.total));
-    $('dept').innerHTML = r.depts.slice(0, 8).map((d, i) => `<div class="row"><span class="n">${i + 1}</span><span class="nm">${esc(d.dept)}<span class="c">${d.n}명 참여</span></span><span class="bar"><i style="width:${(d.total / max * 100).toFixed(1)}%"></i></span><span class="v">${d.total}점</span></div>`).join('') || '<p class="empty">아직 기록이 없어요. 첫 순찰자가 되어 보세요!</p>';
-    $('people').innerHTML = r.people.slice(0, 10).map((p, i) => `<li><span class="n">${i + 1}</span><span>${esc(p.name)}<span class="d">${esc(p.dept || '')}</span></span><b>${p.score}점</b></li>`).join('') || '<li><span></span><span class="empty">아직 기록이 없어요</span><span></span></li>';
-    const t = new Date();
-    $('st').textContent = (r.mode === 'server' ? '실시간' : '서버 미연결') + ` · ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 갱신 · 참여 부서 ${r.depts.length}곳`;
+  // 참여 QR: 같은 폴더의 게임 주소
+  const game = new URL('./', location.href).href;
+  $('url').textContent = game.replace(/^https?:\/\//, '');
+  try { const q = qrcode(0, 'M'); q.addData(game); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = game; }
+  // 리그 종료일까지 D-day
+  function dday() {
+    const end = new Date(2026, 11, 31), now = new Date(); now.setHours(0, 0, 0, 0);
+    const d = Math.round((end - now) / 86400000);
+    $('dday').textContent = d > 0 ? `D-${d}` : d === 0 ? 'D-DAY' : '리그 종료';
   }
-  PatrolRank.watch(draw);   // 새 기록이 들어올 때만 바뀐 부분을 받아 와요
-
+  dday(); setInterval(dday, 60000);
+  let reloading = false;   // 연결이 끊기면 1분 뒤 새로고침해서 스스로 다시 붙어요
+  function draw(r) {
+    const depts = r.depts.slice(0, 12), top = depts.length ? depts[0].total : 0, max = Math.max(1, top);
+    $('empty').hidden = depts.length > 0;
+    $('league').innerHTML = depts.map((d, i) => `<tr class="${i < 3 ? `g${i + 1}` : ''}"><td class="rk">${i + 1}</td><td class="nm">${esc(d.dept)}<span class="bar" style="width:${(d.total / max * 100).toFixed(1)}%"></span></td><td>${d.n}명</td><td>${d.n ? Math.round(d.total / d.n) : 0}</td><td class="tot">${d.total}</td><td class="gap">${i ? `-${top - d.total}` : '—'}</td></tr>`).join('');
+    $('people').innerHTML = r.people.slice(0, 5).map((p, i) => `<li><span class="n">${i + 1}</span><span>${esc(p.name)}<span class="d">${esc(p.dept || '')}</span></span><b>${p.score}</b></li>`).join('') || '<li><span></span><span class="d">아직 기록이 없어요</span><span></span></li>';
+    const t = new Date();
+    $('st').textContent = `${r.mode === 'server' ? '실시간' : '서버 연결 안 됨 — 1분 뒤 다시 연결'} · ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} 갱신`;
+    if (r.mode !== 'server' && !reloading) { reloading = true; setTimeout(() => location.reload(), 60000); }
+  }
+  PatrolRank.watch(draw, { people: 5, depts: 12 });   // 새 기록이 들어올 때만 바뀐 부분을 받아 와요
 }
 </script>
 </body>
