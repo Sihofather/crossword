@@ -47,6 +47,8 @@
     return { people, depts: [...depts.values()].sort((a, b) => b.total - a.total) };
   }
 
+  const uniqName = (list, n) => { const seen = new Set(); return list.filter((p) => { const k = norm(p.name); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n); };
+
   window.PatrolRank = {
     start, norm,
     get online() { return !!db; },
@@ -84,10 +86,10 @@
         try {
           const { collection, query, orderBy, limit, getDocs, getDoc, doc, where, getCountFromServer } = fs;
           const [ps, ds] = await Promise.all([
-            getDocs(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(10))),
+            getDocs(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(20))),
             getDocs(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(30)))
           ]);
-          const out = { mode: 'server', people: ps.docs.map((x) => x.data()), depts: ds.docs.map((x) => x.data()), myRank: null, mine: null };
+          const out = { mode: 'server', people: uniqName(ps.docs.map((x) => x.data()), 10), depts: ds.docs.map((x) => x.data()), myRank: null, mine: null };
           if (me && me.name) {
             const m = await getDoc(doc(db, 'patrol_best', personId(me.name, me.dept)));
             if (m.exists()) {
@@ -101,16 +103,16 @@
       }
       const s = summarize(localList());
       const mi = me ? s.people.findIndex((p) => norm(p.name) === norm(me.name) && norm(p.dept) === norm(me.dept)) : -1;
-      return { mode: 'local', people: s.people.slice(0, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
+      return { mode: 'local', people: uniqName(s.people, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
     },
     // TV용: 바뀐 것만 받아 오기 (읽기 횟수 절약)
     async watch(onData, opt = {}) {
       const nP = opt.people || 10, nD = opt.depts || 10;
       await start();
-      if (!db) { const s = summarize(localList()); onData({ mode: 'local', people: s.people.slice(0, nP), depts: s.depts.slice(0, nD) }); return false; }
+      if (!db) { const s = summarize(localList()); onData({ mode: 'local', people: uniqName(s.people, nP), depts: s.depts.slice(0, nD) }); return false; }
       const { collection, query, orderBy, limit, onSnapshot } = fs;
       const cur = { mode: 'server', people: [], depts: [] };
-      onSnapshot(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(nP)), (s) => { cur.mode = 'server'; cur.people = s.docs.map((x) => x.data()); onData(cur); }, (e) => { console.warn(e); cur.mode = 'error'; onData(cur); });
+      onSnapshot(query(collection(db, 'patrol_best'), orderBy('score', 'desc'), limit(nP * 2)), (s) => { cur.mode = 'server'; cur.people = uniqName(s.docs.map((x) => x.data()), nP); onData(cur); }, (e) => { console.warn(e); cur.mode = 'error'; onData(cur); });
       onSnapshot(query(collection(db, 'patrol_dept'), orderBy('total', 'desc'), limit(nD)), (s) => { cur.mode = 'server'; cur.depts = s.docs.map((x) => x.data()); onData(cur); }, (e) => { console.warn(e); cur.mode = 'error'; onData(cur); });
       return true;
     }

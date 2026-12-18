@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안전순찰 참여 포스터</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* A4 세로로 인쇄하는 참여 포스터. 식당 입구·테이블·게시판에 붙여요. 인쇄: Ctrl+P → A4, 여백 없음/기본 */
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#e9ecef}
+body{font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;color:#14171a}
+.sheet{width:210mm;height:297mm;margin:10mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+@media print{html{background:#fff}.sheet{margin:0;box-shadow:none}.noprint{display:none}}
+.band{background:#d7263d;color:#fff;padding:14mm 14mm 10mm}
+.band small{font-size:13pt;font-weight:700;opacity:.92}
+.band h1{font:400 40pt/1.05 "Black Han Sans",sans-serif;margin-top:3mm}
+.band p{font-size:13pt;margin-top:4mm;line-height:1.5}
+.body{flex:1;display:flex;flex-direction:column;align-items:center;padding:10mm 14mm 8mm;gap:6mm}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:3mm}
+#qr svg{width:92mm;height:92mm;display:block}
+.qrbox b{font:400 22pt "Black Han Sans",sans-serif;color:#d7263d}
+.qrbox span{font-size:10pt;color:#555}
+ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;width:100%}
+ol li{background:#f3f4f6;border-radius:4mm;padding:4mm;text-align:center;font-size:11.5pt;font-weight:700;line-height:1.4}
+ol li i{font-style:normal;display:block;font:400 18pt "Black Han Sans",sans-serif;color:#d7263d;margin-bottom:1mm}
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;width:100%}
+.stages div{border:0.6mm solid #e3e5e8;border-radius:4mm;padding:3mm;text-align:center;font-size:10.5pt}
+.stages b{display:block;font:400 15pt "Black Han Sans",sans-serif}
+.notice{width:100%;background:#eef6ff;border-left:2mm solid #2f6fb2;border-radius:3mm;padding:4mm 5mm;font-size:11pt;line-height:1.6}
+.notice b.t{color:#2f6fb2;margin-right:2mm}
+.foot{background:#14171a;color:#c9d1d9;padding:5mm 14mm;font-size:10pt;display:flex;justify-content:space-between;gap:6mm}
+.foot b{color:#ffd84d}
+.tools{text-align:center;padding:6mm}
+.tools button{font:700 15px "Noto Sans KR",sans-serif;padding:10px 18px;border-radius:10px;border:0;background:#d7263d;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="tools noprint"><button type="button" onclick="window.print()">A4로 인쇄하기</button></div>
+<div class="sheet">
+  <div class="band">
+    <small>12월 안전순찰 리그 · 부서 대항전 · 12월 31일까지</small>
+    <h1>오늘의 안전순찰</h1>
+    <p>공장 현장의 안전 규정 위반자를 찾아 적발하고 조치하는 1분 게임.<br>점수가 우리 부서 점수에 더해져요!</p>
+  </div>
+  <div class="body">
+    <div class="qrbox"><b>휴대폰 카메라로 찍고 바로 참여</b><div id="qr"></div><span id="url"></span></div>
+    <ol>
+      <li><i>1</i>QR 찍고<br>이름·부서 입력</li>
+      <li><i>2</i>위반자 터치 →<br>위반 이유 고르기</li>
+      <li><i>3</i>필요한 조치까지<br>하면 점수 UP</li>
+    </ol>
+    <div class="stages"><div><b>1단계</b>60초 · 점수 ×1</div><div><b>2단계</b>40초 · 점수 ×1.5</div><div><b>3단계</b>20초 · 점수 ×2</div></div>
+    <div class="notice"><b class="t">공지</b>여러 번 참여할 수 있어요. 같은 이름은 <b>가장 높은 기록 하나만</b> 순위에 올라가요. 부서 점수는 <b>부서원 각자의 최고점 합계</b>예요.</div>
+  </div>
+  <div class="foot"><span>순위는 <b>식당 TV</b>에서 실시간으로 확인하세요</span><span>안전환경지원팀</span></div>
+</div>
+<script src="qrcode.js"></script>
+<script>
+{
+  const game = new URL('./', location.href).href;   // 같은 폴더의 게임 주소
+  document.getElementById('url').textContent = game.replace(/^https?:\/\//, '');
+  try { const q = qrcode(0, 'H'); q.addData(game); q.make(); document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { document.getElementById('qr').textContent = game; }
+}
+</script>
+</body>
+</html>
