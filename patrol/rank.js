@@ -105,6 +105,18 @@
       const mi = me ? s.people.findIndex((p) => norm(p.name) === norm(me.name) && norm(p.dept) === norm(me.dept)) : -1;
       return { mode: 'local', people: uniqName(s.people, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
     },
+    // 총 참여 횟수(판 수)와 참여자 수 — 개수만 세는 조회라 읽기 비용이 거의 없어요
+    async counts() {
+      await start();
+      if (db) {
+        try {
+          const { collection, getCountFromServer } = fs;
+          const [a, b] = await Promise.all([getCountFromServer(collection(db, 'patrol_scores')), getCountFromServer(collection(db, 'patrol_best'))]);
+          return { mode: 'server', plays: a.data().count, players: b.data().count };
+        } catch (e) { console.warn('참여 수 조회 실패', e); }
+      }
+      const l = localList(); return { mode: 'local', plays: l.length, players: summarize(l).people.length };
+    },
     // TV용: 바뀐 것만 받아 오기 (읽기 횟수 절약)
     async watch(onData, opt = {}) {
       const nP = opt.people || 10, nD = opt.depts || 10;

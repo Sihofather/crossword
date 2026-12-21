@@ -76,6 +76,7 @@ aside{display:flex;flex-direction:column;gap:19.2px}
 .dots{display:flex;gap:11.5px;justify-content:center}
 .dots span{width:49.9px;height:8.6px;border-radius:5.8px;background:#3a4148}
 .dots span.on{background:#ffd84d}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat div{background:#22272c;border-radius:18px;padding:12px 8px;text-align:center}.stat b{display:block;font:400 46px/1 "Black Han Sans",sans-serif;color:#ffd84d;font-variant-numeric:tabular-nums}.stat span{font-size:17px;color:#c9d1d9}
 .mini{background:#1c2126;border-radius:23px;padding:19.2px 21.1px;font-size:20.2px;line-height:1.5;color:#c9d1d9}
 .mini b{color:#ffd84d}
 footer{padding:11.5px 49.9px;background:#0e1113;color:#a3abb3;font-size:19.6px;display:flex;gap:38.4px;justify-content:space-between}
@@ -105,7 +106,7 @@ footer b{color:#eef0f2}
             <li><i>4</i><span>무사고로 다 잡으면 다음 단계로!</span></li>
           </ol>
           <div class="stagebar"><span><b>1단계</b>60초 · 점수 ×1</span><span><b>2단계</b>40초 · 점수 ×1.5</span><span><b>3단계</b>20초 · 점수 ×2</span></div>
-          <div class="notice"><b class="t">공지</b>여러 번 참여할 수 있어요. 같은 이름은 <b>가장 높은 기록 하나만</b> 순위에 올라가요. 부서 점수는 <b>부서원 각자의 최고점 합계</b>예요.</div>
+          <div class="notice"><b class="t">공지</b>여러 번 참여할 수 있어요. 같은 이름은 <b>가장 높은 기록 하나만</b> 순위에 올라가요. 부서 점수는 <b>부서원 각자의 최고점 합계</b>예요. 한 번에 <b>10초</b> 안에 판단, 게임 중 <b>다른 앱으로 나가면 무효</b>.</div>
         </div>
         <div class="phone"><iframe id="demo" title="게임 자동 시연" tabindex="-1"></iframe></div>
       </div>
@@ -131,6 +132,7 @@ footer b{color:#eef0f2}
       <small id="url"></small>
     </div>
     <div class="dots" id="dots"><span class="on"></span><span></span><span></span></div>
+    <div class="stat"><div><b id="plays">-</b><span>총 참여</span></div><div><b id="players">-</b><span>참여자</span></div></div>
     <div class="mini" id="mini">불러오는 중…</div>
   </aside>
 </main>
@@ -2438,6 +2440,7 @@ var qrcode = function() {
 
 </script>
 <script>
+/* RANK_JS_START — rank.js 복사본 */
 // 랭킹 (Firebase Firestore, 프로젝트 safety-ox-run)
 //  - patrol_scores : 판마다 기록 1건 (기록 보관용, 화면에서는 읽지 않음)
 //  - patrol_best   : 사람(이름+부서)마다 최고점 1건  → 개인 랭킹
@@ -2545,6 +2548,18 @@ var qrcode = function() {
       const mi = me ? s.people.findIndex((p) => norm(p.name) === norm(me.name) && norm(p.dept) === norm(me.dept)) : -1;
       return { mode: 'local', people: uniqName(s.people, 10), depts: s.depts, myRank: mi >= 0 ? mi + 1 : null, mine: mi >= 0 ? s.people[mi] : null };
     },
+    // 총 참여 횟수(판 수)와 참여자 수 — 개수만 세는 조회라 읽기 비용이 거의 없어요
+    async counts() {
+      await start();
+      if (db) {
+        try {
+          const { collection, getCountFromServer } = fs;
+          const [a, b] = await Promise.all([getCountFromServer(collection(db, 'patrol_scores')), getCountFromServer(collection(db, 'patrol_best'))]);
+          return { mode: 'server', plays: a.data().count, players: b.data().count };
+        } catch (e) { console.warn('참여 수 조회 실패', e); }
+      }
+      const l = localList(); return { mode: 'local', plays: l.length, players: summarize(l).people.length };
+    },
     // TV용: 바뀐 것만 받아 오기 (읽기 횟수 절약)
     async watch(onData, opt = {}) {
       const nP = opt.people || 10, nD = opt.depts || 10;
@@ -2559,6 +2574,7 @@ var qrcode = function() {
   };
 })();
 
+/* RANK_JS_END */
 </script>
 <script>
 {
@@ -2600,6 +2616,9 @@ var qrcode = function() {
     if (r.mode !== 'server' && !reloading) { reloading = true; setTimeout(() => location.reload(), 60000); }
   }
   PatrolRank.watch(draw, { people: 20, depts: 12 });
+  // 총 참여 횟수·참여자 수 (1분마다)
+  async function counts() { const c = await PatrolRank.counts(); $('plays').textContent = `${c.plays.toLocaleString()}회`; $('players').textContent = `${c.players.toLocaleString()}명`; }
+  counts(); setInterval(counts, 60000);
 }
 </script>
 </body>
