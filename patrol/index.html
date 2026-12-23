@@ -227,7 +227,7 @@ const MAX_MISS = 3;   // 실수(정상인 적발·사고)가 이만큼 쌓이면
 const misses = () => G.wrong + G.acc;
 const DECIDE = 10;   // 확대·조치 화면에서 판단할 수 있는 시간(초)
 const MAX_LV = 3, STAGE_TIME = [60, 40, 20], STAGE_MULT = [1, 1.5, 2];
-const START_VIOL = [3, 3, 4], EVENT_VIOL = [1, 2, 2];   // 단계별 처음 위반자 수 / 게임 중 생기는 위반 수
+const START_VIOL = [3, 3, 5], EVENT_VIOL = [1, 2, 2];   // 단계별 처음 위반자 수 / 게임 중 생기는 위반 수
 const TIME = () => STAGE_TIME[LV - 1], MULT = () => STAGE_MULT[LV - 1], KT = () => TIME() / 60;   // 시간이 줄면 그만큼 촘촘하게
 const SPD = () => 1 + 0.12 * (LV - 1), WORK = () => Math.max(2.5, 4 - 0.35 * (LV - 1)), FKS = () => 48 + 6 * (LV - 1);
 function setScene() { sceneIdx = sceneIdx < 0 ? R(SCENES.length) : (sceneIdx + 1 + R(SCENES.length - 1)) % SCENES.length; SC = SCENES[sceneIdx]; ZONES = SC.zones; SPOTS = SC.spots; DEST = SC.dest; document.querySelector('header h1').textContent = `${SC.name} · ${LV}단계`; setT('timer', `${TIME()}초`); }
@@ -249,7 +249,7 @@ function freeSpot(z, people) {
 function newGame() {
   setScene();
   let extra = 0;
-  // 단계별 위반 수 고정 (순위 공정성): 처음 위반자 + 게임 중 생기는 위반(돌발·동행자 이탈) = 1단계 4건, 2단계 5건, 3단계 6건
+  // 단계별 위반 수 고정 (순위 공정성): 처음 위반자 + 게임 중 생기는 위반(돌발·동행자 이탈) = 1단계 4건, 2단계 5건, 3단계 7건
   const N0 = START_VIOL[LV - 1], NEV = EVENT_VIOL[LV - 1];
   const viols = [], pairs = new Set(), laneEx = {}, pool = shuffle(SC.viols), more = SC.viols.filter((k) => k !== 'lane' && k !== 'drain');
   const exs = ['helmet', 'goggle', 'strap', 'hairnet', 'gown', 'ext'].filter((k) => SC.viols.includes(k));
