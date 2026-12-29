@@ -1,0 +1,31 @@
+name: 순찰 기록 삭제 (safety-ox-run)
+
+# deploy/safety-ox-run/admin/remove.json 에 적힌 판 기록만 지우고 순위를 다시 계산해요 (부정 기록 정리용).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/safety-ox-run/admin/remove.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 지우기
+        env:
+          FIREBASE_SA_KEY: ${{ secrets.FIREBASE_SA_KEY }}
+        working-directory: deploy/safety-ox-run/admin
+        run: |
+          echo "$FIREBASE_SA_KEY" > "$RUNNER_TEMP/sa-key.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa-key.json"
+          npm init -y >/dev/null && npm install firebase-admin@12 --no-audit --no-fund >/dev/null
+          node remove.mjs
